@@ -5,13 +5,15 @@ import {
   evaluateScoreAtTime,
   exportScoreToSvg,
   parseScoreFromSvg,
-  renderOpticScoreOffline
+  renderOpticScoreOffline,
+  snapYToGuide
 } from './dsp/optic-score-model.js';
 import { OPTIC_DEMO_PRESETS } from './dsp/optic-demo-presets.js';
 import { OpticCanvasView } from './ui/optic-canvas.js';
 
 const APP_SLUG = 'sayr-optic';
 const SESSION_KEY = 'sayr-optic:session:v1';
+const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sayr-sync-v1') : null;
 let sessionSaveTimer = null;
 const MAX_HISTORY = 40;
 
@@ -30,8 +32,8 @@ const state = {
   speed: 1.0,
   brushAmp: 1.0,
   smoothing: 0.25,
-  tool: 'line',
-  selectedIndex: -1,
+  tool: 'edit',
+  selectedIndex: 0,
   timbre: 'sine',
   guide: 'harmonics',
   snapToGuide: false,
@@ -43,6 +45,8 @@ const state = {
       tool: 'line',
       timbre: 'sine',
       amp: 1.0,
+      pan: -0.25,
+      vibrato: 0.15,
       points: [
         { x: 0.08, y: 0.68 },
         { x: 0.35, y: 0.56 },
@@ -54,6 +58,8 @@ const state = {
       tool: 'line',
       timbre: 'odd',
       amp: 0.9,
+      pan: 0.25,
+      vibrato: 0.1,
       points: [
         { x: 0.18, y: 0.42 },
         { x: 0.52, y: 0.34 },
@@ -92,7 +98,7 @@ const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
 const selDemoPreset = document.getElementById('sel-demo-preset');
 const selOpticSample = document.getElementById('sel-optic-sample');
-const selTool = document.getElementById('sel-tool');
+const toolButtons = Array.from(document.querySelectorAll('#tool-pills button[data-tool]'));
 const selTimbre = document.getElementById('sel-timbre');
 const selGuide = document.getElementById('sel-guide');
 const chkSnap = document.getElementById('chk-snap');
@@ -115,9 +121,33 @@ const elInspector = document.getElementById('stroke-inspector');
 const selEditTimbre = document.getElementById('sel-edit-timbre');
 const rngEditAmp = document.getElementById('rng-edit-amp');
 const valEditAmp = document.getElementById('val-edit-amp');
+const rngEditPan = document.getElementById('rng-edit-pan');
+const valEditPan = document.getElementById('val-edit-pan');
+const rngEditVib = document.getElementById('rng-edit-vib');
+const valEditVib = document.getElementById('val-edit-vib');
+const btnEditQuantize = document.getElementById('btn-edit-quantize');
 const btnEditDup = document.getElementById('btn-edit-dup');
 const btnEditFlip = document.getElementById('btn-edit-flip');
 const btnEditDel = document.getElementById('btn-edit-del');
+
+function setTool(toolId) {
+  state.tool = toolId;
+  for (const b of toolButtons) {
+    const active = b.dataset.tool === toolId;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', String(active));
+  }
+  canvasEl.style.cursor = toolId === 'edit' ? 'pointer' : 'crosshair';
+  syncStrokeInspector();
+}
+
+for (const b of toolButtons) {
+  b.addEventListener('click', () => setTool(b.dataset.tool));
+}
+
+function formatPan(p) {
+  return Math.abs(p) < 0.05 ? 'C' : p < 0 ? `L${Math.round(-p * 100)}` : `R${Math.round(p * 100)}`;
+}
 
 function syncStrokeInspector() {
   if (!elInspector) return;
@@ -131,6 +161,12 @@ function syncStrokeInspector() {
   const pct = Math.round((s.amp ?? 1.0) * 100);
   if (rngEditAmp) rngEditAmp.value = String(pct);
   if (valEditAmp) valEditAmp.textContent = `${pct}%`;
+  const pan = Number.isFinite(s.pan) ? s.pan : 0;
+  if (rngEditPan) rngEditPan.value = String(pan);
+  if (valEditPan) valEditPan.textContent = formatPan(pan);
+  const vib = Number.isFinite(s.vibrato) ? s.vibrato : 0;
+  if (rngEditVib) rngEditVib.value = String(vib);
+  if (valEditVib) valEditVib.textContent = `${Math.round(vib * 100)}%`;
 }
 
 function setStatus(t) { if (elStatus) elStatus.textContent = t; }
@@ -148,7 +184,7 @@ function saveSessionDebounced() {
         layerGains: state.layerGains,
         smoothing: state.smoothing
       }));
-    } catch { /* ignore storage quota/privacy errors */ }
+    } catch { /* ignore */ }
   }, 250);
 }
 
@@ -157,7 +193,10 @@ function restoreSession() {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    if (Array.isArray(saved?.strokes)) state.strokes = cloneStrokes(saved.strokes);
+    if (Array.isArray(saved?.strokes) && saved.strokes.length > 0) {
+      state.strokes = cloneStrokes(saved.strokes);
+      state.selectedIndex = 0;
+    }
     if (typeof saved?.durationSec === 'number' && Number.isFinite(saved.durationSec)) {
       state.durationSec = saved.durationSec;
       rngDur.value = String(saved.durationSec);
@@ -184,7 +223,7 @@ function restoreSession() {
       if (rngSmooth) rngSmooth.value = String(Math.round(state.smoothing * 100));
       if (valSmooth) valSmooth.textContent = `${Math.round(state.smoothing * 100)}%`;
     }
-  } catch { /* ignore corrupted session */ }
+  } catch { /* ignore */ }
 }
 
 function cloneStrokes(strokes) {
@@ -192,6 +231,8 @@ function cloneStrokes(strokes) {
     tool: s.tool,
     timbre: s.timbre,
     amp: s.amp ?? 1.0,
+    pan: s.pan ?? 0,
+    vibrato: s.vibrato ?? 0,
     points: s.points.map((p) => ({ x: p.x, y: p.y }))
   }));
 }
@@ -213,6 +254,8 @@ function undo() {
   if (undoStack.length === 0) return;
   redoStack.push(cloneStrokes(state.strokes));
   state.strokes = undoStack.pop();
+  if (state.selectedIndex >= state.strokes.length) state.selectedIndex = state.strokes.length - 1;
+  syncStrokeInspector();
   updateHistoryButtons();
   setStatus('Ação desfeita');
 }
@@ -221,6 +264,8 @@ function redo() {
   if (redoStack.length === 0) return;
   undoStack.push(cloneStrokes(state.strokes));
   state.strokes = redoStack.pop();
+  if (state.selectedIndex >= state.strokes.length) state.selectedIndex = state.strokes.length - 1;
+  syncStrokeInspector();
   updateHistoryButtons();
   setStatus('Ação refeita');
 }
@@ -252,6 +297,8 @@ async function applyDemoPreset(presetId) {
   if (!preset) return;
   pushHistorySnapshot();
   state.strokes = cloneStrokes(preset.strokes);
+  state.selectedIndex = state.strokes.length > 0 ? 0 : -1;
+  syncStrokeInspector();
   state.guide = preset.guide;
   selGuide.value = preset.guide;
   state.playMode = preset.playMode;
@@ -277,6 +324,7 @@ async function applyDemoPreset(presetId) {
   state.playing = true;
   btnAudio.textContent = 'Pausar';
   setStatus(`Demo: ${presetId}`);
+  syncChannel?.postMessage({ source: APP_SLUG, type: 'preset', presetId });
 }
 
 const canvasView = new OpticCanvasView(
@@ -286,6 +334,25 @@ const canvasView = new OpticCanvasView(
     onBeforeMutate: () => pushHistorySnapshot(),
     onMutated: () => updateHistoryButtons(),
     onSelectChange: () => syncStrokeInspector(),
+    onEditAudition: (freq, stroke) => {
+      if (state.playing) return;
+      ensureAudio().then(() => {
+        workletNode?.port.postMessage({
+          type: 'setPartials',
+          partials: [{
+            freq,
+            amp: 0.22 * (stroke.amp ?? 1.0),
+            timbre: stroke.timbre || 'sine',
+            pan: stroke.pan ?? 0,
+            vibrato: stroke.vibrato ?? 0
+          }]
+        });
+        setStatus(`Editando ${Math.round(freq)} Hz`);
+      }).catch(() => {});
+    },
+    onEditAuditionEnd: () => {
+      if (!state.playing) workletNode?.port.postMessage({ type: 'silence' });
+    },
     onScrub: async (xNorm) => {
       state.playhead = xNorm;
       await ensureAudio();
@@ -356,11 +423,6 @@ selOpticSample?.addEventListener('change', async () => {
     setStatus('Erro ao carregar WAV ref');
   }
 });
-selTool.addEventListener('change', () => {
-  state.tool = selTool.value;
-  canvasEl.style.cursor = state.tool === 'edit' ? 'pointer' : 'crosshair';
-  syncStrokeInspector();
-});
 
 selEditTimbre?.addEventListener('change', () => {
   const s = state.strokes[state.selectedIndex];
@@ -379,6 +441,31 @@ rngEditAmp?.addEventListener('input', () => {
   saveSessionDebounced();
 });
 
+rngEditPan?.addEventListener('input', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  s.pan = Number(rngEditPan.value) || 0;
+  if (valEditPan) valEditPan.textContent = formatPan(s.pan);
+  saveSessionDebounced();
+});
+
+rngEditVib?.addEventListener('input', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  s.vibrato = Number(rngEditVib.value) || 0;
+  if (valEditVib) valEditVib.textContent = `${Math.round(s.vibrato * 100)}%`;
+  saveSessionDebounced();
+});
+
+btnEditQuantize?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  const guide = state.guide === 'free' ? 'microtonal' : state.guide;
+  for (const p of s.points) p.y = snapYToGuide(p.y, guide);
+  setStatus(`Onda quantizada (${guide})`);
+});
+
 btnEditDup?.addEventListener('click', () => {
   const s = state.strokes[state.selectedIndex];
   if (!s) return;
@@ -387,6 +474,8 @@ btnEditDup?.addEventListener('click', () => {
     tool: s.tool,
     timbre: s.timbre,
     amp: s.amp ?? 1.0,
+    pan: s.pan ?? 0,
+    vibrato: s.vibrato ?? 0,
     points: s.points.map((p) => ({ x: Math.min(0.98, p.x + 0.04), y: Math.max(0.02, p.y - 0.04) }))
   };
   state.strokes.push(copy);
@@ -407,10 +496,11 @@ btnEditDel?.addEventListener('click', () => {
   if (state.selectedIndex < 0 || state.selectedIndex >= state.strokes.length) return;
   pushHistorySnapshot();
   state.strokes.splice(state.selectedIndex, 1);
-  state.selectedIndex = -1;
+  state.selectedIndex = Math.min(state.selectedIndex, state.strokes.length - 1);
   syncStrokeInspector();
   setStatus('Onda removida');
 });
+
 selTimbre.addEventListener('change', () => { state.timbre = selTimbre.value; });
 selGuide.addEventListener('change', () => { state.guide = selGuide.value; saveSessionDebounced(); });
 chkSnap.addEventListener('change', () => {
@@ -466,6 +556,8 @@ btnCanon?.addEventListener('click', () => {
     tool: s.tool,
     timbre: s.timbre === 'sine' ? 'odd' : s.timbre,
     amp: Math.max(0.35, (s.amp ?? 1) * 0.78),
+    pan: -(s.pan ?? 0),
+    vibrato: s.vibrato ?? 0,
     points: s.points.map((p) => ({
       x: Math.min(0.99, p.x + 0.14),
       y: Math.max(0.02, Math.min(0.98, p.y + fifthShiftY))
@@ -482,6 +574,8 @@ btnMirrorX?.addEventListener('click', () => {
     tool: s.tool,
     timbre: s.timbre,
     amp: s.amp ?? 1.0,
+    pan: -(s.pan ?? 0),
+    vibrato: s.vibrato ?? 0,
     points: [...s.points].reverse().map((p) => ({ x: 1 - p.x, y: p.y }))
   }));
   state.strokes.push(...mirrored);
@@ -500,9 +594,13 @@ btnGenChord?.addEventListener('click', () => {
       tool: 'line',
       timbre: timbres[i],
       amp: Number((1.0 / (1 + i * 0.22)).toFixed(2)),
+      pan: (i / 5) * 1.2 - 0.6,
+      vibrato: 0.08,
       points: [{ x: 0.06 + i * 0.03, y: clampedY }, { x: 0.5, y: Math.max(0.04, clampedY - 0.015) }, { x: 0.94, y: clampedY }]
     };
   });
+  state.selectedIndex = 0;
+  syncStrokeInspector();
   setStatus('Série harmônica gerada (6 parciais)');
 });
 
@@ -518,7 +616,7 @@ btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.9.0-rc1',
+    version: '1.0.0',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -538,6 +636,8 @@ inpSayrPack.addEventListener('change', async () => {
     if (parsed?.app !== APP_SLUG || !Array.isArray(parsed.strokes)) throw new Error('inválido');
     pushHistorySnapshot();
     state.strokes = cloneStrokes(parsed.strokes);
+    state.selectedIndex = state.strokes.length > 0 ? 0 : -1;
+    syncStrokeInspector();
     if (typeof parsed.durationSec === 'number') { state.durationSec = parsed.durationSec; rngDur.value = String(parsed.durationSec); valDur.textContent = `${parsed.durationSec}s`; }
     if (typeof parsed.speed === 'number') { state.speed = parsed.speed; rngSpeed.value = String(parsed.speed); valSpeed.textContent = `${parsed.speed.toFixed(2)}x`; }
     if (parsed.playMode) { state.playMode = parsed.playMode; selPlayMode.value = parsed.playMode; }
@@ -558,8 +658,9 @@ window.addEventListener('keydown', (ev) => {
   if (!['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
     if (ev.code === 'Space') { ev.preventDefault(); toggleAudio(); return; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedIndex >= 0) { ev.preventDefault(); btnEditDel?.click(); return; }
-    const toolKeys = { '0': 'edit', 'v': 'edit', '1': 'line', '2': 'bezier', '3': 'spray', '4': 'dot', '5': 'erase' };
-    if (toolKeys[ev.key]) { state.tool = toolKeys[ev.key]; selTool.value = state.tool; return; }
+    const k = ev.key.toLowerCase();
+    const toolKeys = { '0': 'edit', 'v': 'edit', '1': 'line', 'b': 'line', '2': 'bezier', 'c': 'bezier', 'h': 'harmonic', '3': 'spray', 's': 'spray', '4': 'dot', 'd': 'dot', '5': 'erase', 'x': 'erase' };
+    if (toolKeys[k]) { setTool(toolKeys[k]); return; }
     if (ev.key === '[') { shiftScoreOctaves(-1); return; }
     if (ev.key === ']') { shiftScoreOctaves(1); return; }
   }
@@ -573,6 +674,8 @@ btnClear.addEventListener('click', () => {
   if (state.strokes.length === 0) return;
   pushHistorySnapshot();
   state.strokes = [];
+  state.selectedIndex = -1;
+  syncStrokeInspector();
   workletNode?.port.postMessage({ type: 'silence' });
   setStatus('Canvas limpo');
 });
@@ -617,6 +720,8 @@ fileSvg.addEventListener('change', async () => {
     const parsed = parseScoreFromSvg(text);
     pushHistorySnapshot();
     state.strokes = parsed.strokes;
+    state.selectedIndex = state.strokes.length > 0 ? 0 : -1;
+    syncStrokeInspector();
     state.durationSec = parsed.durationSec;
     rngDur.value = String(parsed.durationSec);
     valDur.textContent = `${parsed.durationSec}s`;
@@ -655,8 +760,9 @@ btnExportWav.addEventListener('click', () => {
 });
 
 restoreSession();
+setTool('edit');
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.9.0-rc1 pronto.`);
+console.info(`[${APP_SLUG}] standalone v1.0.0 pronto.`);
 
 initSayrShell();

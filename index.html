@@ -51,7 +51,7 @@
     <section id="controls-panel" class="controls-panel" aria-label="Ferramentas de Partitura Óptica">
       <div class="deck-head">
         <div class="deck-tabs" role="tablist" aria-label="Seções do deck">
-          <button type="button" class="deck-tab is-active" role="tab" aria-selected="true" data-deck-tab="draw">Desenho &amp; Síntese</button>
+          <button type="button" class="deck-tab is-active" role="tab" aria-selected="true" data-deck-tab="draw">Editor &amp; Síntese</button>
           <button type="button" class="deck-tab" role="tab" aria-selected="false" data-deck-tab="transform">Transformar &amp; Exportar</button>
         </div>
         <div class="deck-quick-group">
@@ -70,28 +70,30 @@
       </div>
 
       <div class="deck-panel" data-deck-panel="draw">
+        <!-- Barra de Ferramentas Táteis Sempre Visível (fora de select) -->
         <div class="toolbar-row">
           <div class="cluster">
-            <span class="cluster-lbl">Pincel</span>
-            <select id="sel-tool" aria-label="Ferramenta de desenho">
-              <option value="edit">Selecionar / Editar Onda</option>
-              <option value="line" selected>Linha Livre</option>
-              <option value="bezier">Curva Bézier</option>
-              <option value="spray">Pincel Espectral</option>
-              <option value="dot">Ponto Percussivo</option>
-              <option value="erase">Borracha</option>
-            </select>
+            <span class="cluster-lbl">Ferramenta</span>
+            <div id="tool-pills" class="chip-group" role="group" aria-label="Ferramentas de edição e desenho">
+              <button type="button" data-tool="edit" class="is-active" title="Selecionar onda e arrastar nós (V)">Editar (V)</button>
+              <button type="button" data-tool="line" title="Desenho livre (B)">Livre (B)</button>
+              <button type="button" data-tool="bezier" title="Curva Bézier (C)">Curva (C)</button>
+              <button type="button" data-tool="harmonic" title="Pincel Harmônico 3 parciais (H)">Harmônico (H)</button>
+              <button type="button" data-tool="spray" title="Nuvem Espectral (S)">Nuvem (S)</button>
+              <button type="button" data-tool="dot" title="Ponto Percussivo (D)">Ponto (D)</button>
+              <button type="button" data-tool="erase" title="Borracha (X)">Borracha (X)</button>
+            </div>
+          </div>
+          <div class="cluster">
+            <span class="cluster-lbl">Timbre</span>
             <select id="sel-timbre" aria-label="Paleta de timbre">
               <option value="sine">Âmbar · Senoide Pura</option>
               <option value="odd">Ciano · Harmônicos Ímpares</option>
               <option value="noise">Violeta · Banda Estreita</option>
             </select>
-          </div>
-          <div class="cluster">
-            <span class="cluster-lbl">Grade &amp; Leitura</span>
             <select id="sel-guide" aria-label="Guias visuais de frequência">
-              <option value="harmonics">Guias: Harmônicos Naturais</option>
-              <option value="microtonal">Guias: Microtonal 24-TET</option>
+              <option value="harmonics">Guias: Harmônicos</option>
+              <option value="microtonal">Guias: 24-TET</option>
               <option value="free">Guias: Livre</option>
             </select>
             <label class="snap-toggle"><input id="chk-snap" type="checkbox" /><span>Snap</span></label>
@@ -99,18 +101,18 @@
               <option value="loop">Loop</option>
               <option value="pingpong">Ping-Pong</option>
               <option value="linear">Linear</option>
-              <option value="scrub">Scrub Manual</option>
+              <option value="scrub">Scrub</option>
             </select>
           </div>
           <div class="cluster">
-            <span class="cluster-lbl">Edição</span>
+            <span class="cluster-lbl">Ações</span>
             <button id="btn-undo" type="button" disabled title="Desfazer (Ctrl/Cmd+Z)">Desfazer</button>
             <button id="btn-redo" type="button" disabled title="Refazer (Ctrl/Cmd+Shift+Z)">Refazer</button>
             <button id="btn-clear" type="button">Limpar</button>
           </div>
         </div>
 
-        
+        <!-- Inspetor da Onda Selecionada (visível ao clicar em qualquer traço) -->
         <div id="stroke-inspector" class="toolbar-row" hidden>
           <div class="cluster">
             <span class="cluster-lbl">Onda Selecionada</span>
@@ -123,11 +125,21 @@
               <span>Amp <strong id="val-edit-amp">100%</strong></span>
               <input id="rng-edit-amp" type="range" min="30" max="150" step="5" value="100" />
             </label>
+            <label class="inline-select">
+              <span>Pan <strong id="val-edit-pan">C</strong></span>
+              <input id="rng-edit-pan" type="range" min="-1" max="1" step="0.05" value="0" />
+            </label>
+            <label class="inline-select">
+              <span>Vib <strong id="val-edit-vib">0%</strong></span>
+              <input id="rng-edit-vib" type="range" min="0" max="1" step="0.05" value="0" />
+            </label>
+            <button id="btn-edit-quantize" type="button" title="Quantizar nós desta onda para a grade ativa">Quantizar</button>
             <button id="btn-edit-dup" type="button">Duplicar</button>
             <button id="btn-edit-flip" type="button">Inverter Y</button>
             <button id="btn-edit-del" type="button">Excluir</button>
           </div>
         </div>
+
         <div class="controls-grid">
           <label class="ctrl"><span>Duração <strong id="val-dur">10s</strong></span><input id="rng-dur" type="range" min="4" max="30" step="1" value="10" /></label>
           <label class="ctrl"><span>Velocidade <strong id="val-speed">1.00x</strong></span><input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" /></label>

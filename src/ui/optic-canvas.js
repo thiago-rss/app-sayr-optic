@@ -1,4 +1,4 @@
-import { TIMBRE_PALETTE, freqToYNorm, snapYToGuide } from '../dsp/optic-score-model.js';
+import { TIMBRE_PALETTE, freqToYNorm, yNormToFreq, snapYToGuide } from '../dsp/optic-score-model.js';
 
 function readPalette() {
   const cs = getComputedStyle(document.documentElement);
@@ -36,9 +36,10 @@ export class OpticCanvasView {
     this.getState = getState;
     this.callbacks = callbacks;
     this.drawingStroke = null;
+    this.harmonicCompanions = null;
     this.bezierStart = null;
     this.erasedDuringDrag = false;
-    this.dragMode = null; // 'node' | 'move'
+    this.dragMode = null;
     this.dragNodeIdx = -1;
     this.dragLastPt = null;
     this.dragMutated = false;
@@ -79,7 +80,7 @@ export class OpticCanvasView {
 
   hitTestStroke(st, pt) {
     let bestIdx = -1;
-    let bestDist = 0.038;
+    let bestDist = 0.04;
     st.strokes.forEach((s, idx) => {
       if (!s.points || s.points.length === 0) return;
       if (s.points.length === 1 || s.tool === 'dot' || s.tool === 'spray') {
@@ -110,22 +111,21 @@ export class OpticCanvasView {
       if (st.tool === 'edit') {
         const pt = this.toNorm(ev, false);
         const sel = st.selectedIndex;
-        // 1. Check control handles of currently selected stroke first
         if (sel >= 0 && sel < st.strokes.length) {
           const s = st.strokes[sel];
           const handles = this.getEditableHandles(s);
           for (const hIdx of handles) {
             const p = s.points[hIdx];
-            if (Math.hypot(p.x - pt.x, p.y - pt.y) < 0.032) {
+            if (Math.hypot(p.x - pt.x, p.y - pt.y) < 0.036) {
               this.dragMode = 'node';
               this.dragNodeIdx = hIdx;
               this.dragLastPt = pt;
               this.dragMutated = false;
+              this.callbacks.onEditAudition?.(yNormToFreq(p.y), s);
               return;
             }
           }
         }
-        // 2. Otherwise select stroke under cursor and start moving it
         const hitIdx = this.hitTestStroke(st, pt);
         st.selectedIndex = hitIdx;
         this.callbacks.onSelectChange?.(hitIdx);
@@ -133,6 +133,9 @@ export class OpticCanvasView {
           this.dragMode = 'move';
           this.dragLastPt = pt;
           this.dragMutated = false;
+          const s = st.strokes[hitIdx];
+          const mid = s.points[Math.floor(s.points.length * 0.5)];
+          if (mid) this.callbacks.onEditAudition?.(yNormToFreq(mid.y), s);
         } else {
           this.dragMode = null;
         }
@@ -151,7 +154,7 @@ export class OpticCanvasView {
       this.callbacks.onBeforeMutate?.();
 
       if (st.tool === 'dot') {
-        st.strokes.push({ tool: 'dot', timbre: st.timbre, amp, points: [pt] });
+        st.strokes.push({ tool: 'dot', timbre: st.timbre, amp, pan: 0, vibrato: 0, points: [pt] });
         st.selectedIndex = st.strokes.length - 1;
         this.callbacks.onSelectChange?.(st.selectedIndex);
         this.callbacks.onMutated?.();
@@ -159,13 +162,27 @@ export class OpticCanvasView {
       }
       if (st.tool === 'bezier') {
         this.bezierStart = pt;
-        this.drawingStroke = { tool: 'bezier', timbre: st.timbre, amp, points: [pt, pt] };
+        this.drawingStroke = { tool: 'bezier', timbre: st.timbre, amp, pan: 0, vibrato: 0, points: [pt, pt] };
         st.strokes.push(this.drawingStroke);
         st.selectedIndex = st.strokes.length - 1;
         return;
       }
+      if (st.tool === 'harmonic') {
+        const baseF = yNormToFreq(pt.y);
+        const h2 = { x: pt.x, y: freqToYNorm(Math.min(7040, baseF * 2)) };
+        const h3 = { x: pt.x, y: freqToYNorm(Math.min(7040, baseF * 3)) };
+        this.drawingStroke = { tool: 'line', timbre: st.timbre, amp, pan: 0, vibrato: 0, points: [pt] };
+        this.harmonicCompanions = [
+          { tool: 'line', timbre: 'odd', amp: amp * 0.62, pan: -0.35, vibrato: 0, points: [h2] },
+          { tool: 'line', timbre: 'sine', amp: amp * 0.42, pan: 0.35, vibrato: 0, points: [h3] }
+        ];
+        st.strokes.push(this.drawingStroke, ...this.harmonicCompanions);
+        st.selectedIndex = st.strokes.length - 3;
+        return;
+      }
 
-      this.drawingStroke = { tool: st.tool, timbre: st.timbre, amp, points: [pt] };
+      this.harmonicCompanions = null;
+      this.drawingStroke = { tool: st.tool, timbre: st.timbre, amp, pan: 0, vibrato: 0, points: [pt] };
       st.strokes.push(this.drawingStroke);
       st.selectedIndex = st.strokes.length - 1;
     });
@@ -189,7 +206,6 @@ export class OpticCanvasView {
           const old = s.points[this.dragNodeIdx];
           const dx = pt.x - old.x;
           const dy = pt.y - old.y;
-          // Smoothly deform neighboring points for organic wave sculpting
           const radius = Math.max(1, Math.floor(s.points.length * 0.14));
           for (let i = Math.max(0, this.dragNodeIdx - radius); i <= Math.min(s.points.length - 1, this.dragNodeIdx + radius); i++) {
             const dist = Math.abs(i - this.dragNodeIdx);
@@ -197,6 +213,7 @@ export class OpticCanvasView {
             s.points[i].x = Math.max(0, Math.min(1, s.points[i].x + dx * w));
             s.points[i].y = Math.max(0.01, Math.min(0.99, s.points[i].y + dy * w));
           }
+          this.callbacks.onEditAudition?.(yNormToFreq(s.points[this.dragNodeIdx].y), s);
         } else if (this.dragMode === 'move' && this.dragLastPt) {
           const dx = pt.x - this.dragLastPt.x;
           const dy = pt.y - this.dragLastPt.y;
@@ -205,6 +222,8 @@ export class OpticCanvasView {
             p.y = Math.max(0.01, Math.min(0.99, p.y + dy));
           }
           this.dragLastPt = pt;
+          const mid = s.points[Math.floor(s.points.length * 0.5)];
+          if (mid) this.callbacks.onEditAudition?.(yNormToFreq(mid.y), s);
         }
         return;
       }
@@ -239,6 +258,11 @@ export class OpticCanvasView {
         }
       } else {
         this.drawingStroke.points.push(pt);
+        if (this.harmonicCompanions) {
+          const baseF = yNormToFreq(pt.y);
+          this.harmonicCompanions[0].points.push({ x: pt.x, y: freqToYNorm(Math.min(7040, baseF * 2)) });
+          this.harmonicCompanions[1].points.push({ x: pt.x, y: freqToYNorm(Math.min(7040, baseF * 3)) });
+        }
       }
     });
 
@@ -249,12 +273,14 @@ export class OpticCanvasView {
         this.callbacks.onSelectChange?.(st.selectedIndex);
       }
       this.drawingStroke = null;
+      this.harmonicCompanions = null;
       this.bezierStart = null;
       this.erasedDuringDrag = false;
       this.dragMode = null;
       this.dragNodeIdx = -1;
       this.dragLastPt = null;
       this.dragMutated = false;
+      this.callbacks.onEditAuditionEnd?.();
     };
     this.canvas.addEventListener('pointerup', end);
     this.canvas.addEventListener('pointercancel', end);
@@ -355,7 +381,6 @@ export class OpticCanvasView {
         ctx.stroke();
       }
 
-      // Draw draggable control nodes for selected stroke in Edit mode
       if (isSelected && st.tool === 'edit') {
         ctx.save();
         ctx.globalAlpha = 1;

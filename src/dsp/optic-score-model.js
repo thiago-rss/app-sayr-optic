@@ -72,7 +72,9 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
         partials.push({
           freq: yNormToFreq(pt.y),
           amp: 0.24 * (1 - dt / 0.02) * lg * strokeAmp,
-          timbre: stroke.timbre
+          timbre: stroke.timbre,
+          pan: stroke.pan,
+          vibrato: stroke.vibrato ?? 0
         });
       }
       continue;
@@ -85,7 +87,9 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
           partials.push({
             freq: yNormToFreq(pt.y),
             amp: 0.075 * (1 - dt / hitWindow) * lg * strokeAmp,
-            timbre: stroke.timbre
+            timbre: stroke.timbre,
+            pan: stroke.pan,
+            vibrato: stroke.vibrato ?? 0
           });
           if (partials.length >= maxPartials) return partials;
         }
@@ -103,7 +107,13 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
         const span = maxX - minX;
         const u = span > 1e-6 ? (tNorm - a.x) / (b.x - a.x) : 0.5;
         const y = a.y + (b.y - a.y) * Math.max(0, Math.min(1, u));
-        partials.push({ freq: yNormToFreq(y), amp: 0.14 * lg * strokeAmp, timbre: stroke.timbre });
+        partials.push({
+          freq: yNormToFreq(y),
+          amp: 0.14 * lg * strokeAmp,
+          timbre: stroke.timbre,
+          pan: stroke.pan,
+          vibrato: stroke.vibrato ?? 0
+        });
         break;
       }
     }

@@ -8,10 +8,13 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     this.tgtFreq = new Float32Array(NUM_PARTIALS).fill(220);
     this.curAmp = new Float32Array(NUM_PARTIALS);
     this.tgtAmp = new Float32Array(NUM_PARTIALS);
+    this.pan = new Float32Array(NUM_PARTIALS);
+    this.vibrato = new Float32Array(NUM_PARTIALS);
     this.timbre = new Uint8Array(NUM_PARTIALS);
     this.noiseState = new Float32Array(NUM_PARTIALS);
     this.layerGains = new Float32Array([1.0, 1.0, 1.0]);
     this.smoothing = 0.25;
+    this.vibPhase = 0;
     this.port.onmessage = (ev) => this.handleMessage(ev.data);
   }
 
@@ -38,6 +41,8 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
           const item = list[p];
           this.tgtFreq[p] = Math.max(55, Math.min(7040, item.freq || 220));
           this.tgtAmp[p] = Math.max(0, Math.min(0.45, item.amp || 0));
+          this.pan[p] = Number.isFinite(item.pan) ? Math.max(-1, Math.min(1, item.pan)) : NaN;
+          this.vibrato[p] = Number.isFinite(item.vibrato) ? Math.max(0, Math.min(1, item.vibrato)) : 0;
           this.timbre[p] = item.timbre === 'odd' ? 1 : item.timbre === 'noise' ? 2 : 0;
         } else {
           this.tgtAmp[p] = 0;
@@ -56,6 +61,8 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     const n = outL.length;
     const invN = 1 / n;
     const twoPiOverSr = (2 * Math.PI) / sampleRate;
+    this.vibPhase = (this.vibPhase + 5.6 * twoPiOverSr * n) % 6.28318530718;
+    const vibLfo = Math.sin(this.vibPhase);
 
     outL.fill(0);
     if (outR !== outL) outR.fill(0);
@@ -73,15 +80,18 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
       }
 
       const dA = (a1 - a0) * invN;
-      const dF = (this.tgtFreq[p] - this.curFreq[p]) * invN;
+      const vibMod = 1 + this.vibrato[p] * 0.035 * vibLfo;
+      const targetF = this.tgtFreq[p] * vibMod;
+      const dF = (targetF - this.curFreq[p]) * invN;
       let phase = this.phases[p];
       let amp = a0;
       let freq = this.curFreq[p];
       let ns = this.noiseState[p];
 
-      const pan = Math.max(-0.7, Math.min(0.7, (Math.log2(Math.max(55, freq) / 55) / 7) * 1.4 - 0.7));
-      const gL = 0.5 - pan * 0.35;
-      const gR = 0.5 + pan * 0.35;
+      const autoPan = Math.max(-0.7, Math.min(0.7, (Math.log2(Math.max(55, freq) / 55) / 7) * 1.4 - 0.7));
+      const panVal = Number.isFinite(this.pan[p]) ? this.pan[p] : autoPan;
+      const gL = 0.5 - panVal * 0.42;
+      const gR = 0.5 + panVal * 0.42;
 
       for (let i = 0; i < n; i++) {
         amp += dA;
@@ -103,7 +113,7 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
 
       this.phases[p] = phase;
       this.curAmp[p] = a1;
-      this.curFreq[p] = this.tgtFreq[p];
+      this.curFreq[p] = targetF;
       this.noiseState[p] = ns;
     }
 
