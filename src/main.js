@@ -76,6 +76,9 @@ const btnUndo = document.getElementById('btn-undo');
 const btnRedo = document.getElementById('btn-redo');
 const btnFlipY = document.getElementById('btn-flip-y');
 const btnReverseX = document.getElementById('btn-reverse-x');
+const btnShiftDown = document.getElementById('btn-shift-down');
+const btnShiftUp = document.getElementById('btn-shift-up');
+const btnCanon = document.getElementById('btn-canon');
 const btnExportPack = document.getElementById('btn-export-pack');
 const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
@@ -280,11 +283,41 @@ btnReverseX.addEventListener('click', () => {
   setStatus('Tempo revertido');
 });
 
+function shiftScoreOctaves(octaves) {
+  if (state.strokes.length === 0) return;
+  pushHistorySnapshot();
+  const dy = -(octaves / 7);
+  for (const s of state.strokes) {
+    for (const p of s.points) p.y = Math.max(0.02, Math.min(0.98, p.y + dy));
+  }
+  setStatus(`Transposto ${octaves > 0 ? '+1' : '-1'} oitava`);
+}
+
+btnShiftDown?.addEventListener('click', () => shiftScoreOctaves(-1));
+btnShiftUp?.addEventListener('click', () => shiftScoreOctaves(1));
+
+btnCanon?.addEventListener('click', () => {
+  if (state.strokes.length === 0) return;
+  pushHistorySnapshot();
+  const fifthShiftY = -(Math.log2(1.5) / 7);
+  const clones = state.strokes.map((s) => ({
+    tool: s.tool,
+    timbre: s.timbre === 'sine' ? 'odd' : s.timbre,
+    amp: Math.max(0.35, (s.amp ?? 1) * 0.78),
+    points: s.points.map((p) => ({
+      x: Math.min(0.99, p.x + 0.14),
+      y: Math.max(0.02, Math.min(0.98, p.y + fifthShiftY))
+    }))
+  }));
+  state.strokes.push(...clones);
+  setStatus(`Cânone em 5ª (+${clones.length} traços)`);
+});
+
 btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.4.0-beta',
+    version: '0.5.0-beta',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -416,4 +449,4 @@ btnExportWav.addEventListener('click', () => {
 
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.3.0-beta pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.5.0-beta pronto.`);
