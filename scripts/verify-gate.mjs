@@ -36,7 +36,7 @@ for (const jsFile of collectJs('.')) {
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 check(sw.includes(`CACHE_PREFIX = '${SLUG}-'`), `sw.js sem CACHE_PREFIX '${SLUG}-'`);
-check(sw.includes(`CACHE_NAME = '${SLUG}-v10'`), `sw.js sem CACHE_NAME '${SLUG}-v3'`);
+check(sw.includes(`CACHE_NAME = '${SLUG}-v11'`), `sw.js sem CACHE_NAME '${SLUG}-v3'`);
 check(sw.includes('startsWith(CACHE_PREFIX)'), 'sw.js sem filtro por CACHE_PREFIX');
 check(!sw.includes('../'), 'sw.js não pode referenciar caminhos fora do app');
 
@@ -60,4 +60,4 @@ if (failures.length > 0) {
   console.error(`❌ GATE [${SLUG}] FALHOU:\n` + failures.map((f) => `  - ${f}`).join('\n'));
   process.exit(1);
 }
-console.log(`✅ GATE [${SLUG}] APROVADO (standalone v0.9.5-rc2, PWA v10, Sayr UI, DAW spec, samples WAV, demos, CSP, zero innerHTML).`);
+console.log(`✅ GATE [${SLUG}] APROVADO (standalone v0.9.6-rc3, PWA v11, Sayr UI, DAW spec, samples WAV, demos, CSP, zero innerHTML).`);

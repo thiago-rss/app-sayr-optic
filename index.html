@@ -74,7 +74,8 @@
           <div class="cluster">
             <span class="cluster-lbl">Pincel</span>
             <select id="sel-tool" aria-label="Ferramenta de desenho">
-              <option value="line">Linha Livre</option>
+              <option value="edit">Selecionar / Editar Onda</option>
+              <option value="line" selected>Linha Livre</option>
               <option value="bezier">Curva Bézier</option>
               <option value="spray">Pincel Espectral</option>
               <option value="dot">Ponto Percussivo</option>
@@ -109,6 +110,24 @@
           </div>
         </div>
 
+        
+        <div id="stroke-inspector" class="toolbar-row" hidden>
+          <div class="cluster">
+            <span class="cluster-lbl">Onda Selecionada</span>
+            <select id="sel-edit-timbre" aria-label="Timbre da onda selecionada">
+              <option value="sine">Âmbar · Senoide</option>
+              <option value="odd">Ciano · Ímpares</option>
+              <option value="noise">Violeta · Banda</option>
+            </select>
+            <label class="inline-select">
+              <span>Amp <strong id="val-edit-amp">100%</strong></span>
+              <input id="rng-edit-amp" type="range" min="30" max="150" step="5" value="100" />
+            </label>
+            <button id="btn-edit-dup" type="button">Duplicar</button>
+            <button id="btn-edit-flip" type="button">Inverter Y</button>
+            <button id="btn-edit-del" type="button">Excluir</button>
+          </div>
+        </div>
         <div class="controls-grid">
           <label class="ctrl"><span>Duração <strong id="val-dur">10s</strong></span><input id="rng-dur" type="range" min="4" max="30" step="1" value="10" /></label>
           <label class="ctrl"><span>Velocidade <strong id="val-speed">1.00x</strong></span><input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" /></label>

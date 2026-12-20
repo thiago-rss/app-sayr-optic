@@ -31,6 +31,7 @@ const state = {
   brushAmp: 1.0,
   smoothing: 0.25,
   tool: 'line',
+  selectedIndex: -1,
   timbre: 'sine',
   guide: 'harmonics',
   snapToGuide: false,
@@ -110,6 +111,27 @@ const rngGainNoise = document.getElementById('rng-gain-noise');
 const valGainSine = document.getElementById('val-gain-sine');
 const valGainOdd = document.getElementById('val-gain-odd');
 const valGainNoise = document.getElementById('val-gain-noise');
+const elInspector = document.getElementById('stroke-inspector');
+const selEditTimbre = document.getElementById('sel-edit-timbre');
+const rngEditAmp = document.getElementById('rng-edit-amp');
+const valEditAmp = document.getElementById('val-edit-amp');
+const btnEditDup = document.getElementById('btn-edit-dup');
+const btnEditFlip = document.getElementById('btn-edit-flip');
+const btnEditDel = document.getElementById('btn-edit-del');
+
+function syncStrokeInspector() {
+  if (!elInspector) return;
+  const s = state.strokes[state.selectedIndex];
+  if (!s) {
+    elInspector.hidden = true;
+    return;
+  }
+  elInspector.hidden = false;
+  if (selEditTimbre) selEditTimbre.value = s.timbre || 'sine';
+  const pct = Math.round((s.amp ?? 1.0) * 100);
+  if (rngEditAmp) rngEditAmp.value = String(pct);
+  if (valEditAmp) valEditAmp.textContent = `${pct}%`;
+}
 
 function setStatus(t) { if (elStatus) elStatus.textContent = t; }
 
@@ -263,6 +285,7 @@ const canvasView = new OpticCanvasView(
   {
     onBeforeMutate: () => pushHistorySnapshot(),
     onMutated: () => updateHistoryButtons(),
+    onSelectChange: () => syncStrokeInspector(),
     onScrub: async (xNorm) => {
       state.playhead = xNorm;
       await ensureAudio();
@@ -333,7 +356,61 @@ selOpticSample?.addEventListener('change', async () => {
     setStatus('Erro ao carregar WAV ref');
   }
 });
-selTool.addEventListener('change', () => { state.tool = selTool.value; });
+selTool.addEventListener('change', () => {
+  state.tool = selTool.value;
+  canvasEl.style.cursor = state.tool === 'edit' ? 'pointer' : 'crosshair';
+  syncStrokeInspector();
+});
+
+selEditTimbre?.addEventListener('change', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  s.timbre = selEditTimbre.value;
+  setStatus('Timbre da onda atualizado');
+});
+
+rngEditAmp?.addEventListener('input', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  const pct = Number(rngEditAmp.value) || 100;
+  s.amp = pct / 100;
+  if (valEditAmp) valEditAmp.textContent = `${pct}%`;
+  saveSessionDebounced();
+});
+
+btnEditDup?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  const copy = {
+    tool: s.tool,
+    timbre: s.timbre,
+    amp: s.amp ?? 1.0,
+    points: s.points.map((p) => ({ x: Math.min(0.98, p.x + 0.04), y: Math.max(0.02, p.y - 0.04) }))
+  };
+  state.strokes.push(copy);
+  state.selectedIndex = state.strokes.length - 1;
+  syncStrokeInspector();
+  setStatus('Onda duplicada');
+});
+
+btnEditFlip?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  for (const p of s.points) p.y = 1 - p.y;
+  setStatus('Onda invertida');
+});
+
+btnEditDel?.addEventListener('click', () => {
+  if (state.selectedIndex < 0 || state.selectedIndex >= state.strokes.length) return;
+  pushHistorySnapshot();
+  state.strokes.splice(state.selectedIndex, 1);
+  state.selectedIndex = -1;
+  syncStrokeInspector();
+  setStatus('Onda removida');
+});
 selTimbre.addEventListener('change', () => { state.timbre = selTimbre.value; });
 selGuide.addEventListener('change', () => { state.guide = selGuide.value; saveSessionDebounced(); });
 chkSnap.addEventListener('change', () => {
@@ -480,7 +557,8 @@ inpSayrPack.addEventListener('change', async () => {
 window.addEventListener('keydown', (ev) => {
   if (!['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
     if (ev.code === 'Space') { ev.preventDefault(); toggleAudio(); return; }
-    const toolKeys = { '1': 'line', '2': 'bezier', '3': 'spray', '4': 'dot', '5': 'erase' };
+    if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedIndex >= 0) { ev.preventDefault(); btnEditDel?.click(); return; }
+    const toolKeys = { '0': 'edit', 'v': 'edit', '1': 'line', '2': 'bezier', '3': 'spray', '4': 'dot', '5': 'erase' };
     if (toolKeys[ev.key]) { state.tool = toolKeys[ev.key]; selTool.value = state.tool; return; }
     if (ev.key === '[') { shiftScoreOctaves(-1); return; }
     if (ev.key === ']') { shiftScoreOctaves(1); return; }
