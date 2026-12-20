@@ -1,10 +1,10 @@
 /**
- * optic-canvas.js (v1.5.0) — Estética Editorial "Ateliê Acústico" (Oud Visualizer Craft)
- * - Paleta curada de luthieria & manuscrito iluminado: latão brunido, pátina verdigris,
- *   lápis-lazúli do Bósforo, laca carmim, ametista fosca e marfim quente (zero arco-íris pueril)
- * - Traços em caligrafia sumi-ê / folha de ouro com sobretons harmônicos em fio de cobre gravado
- * - Partículas refinadas em poeira dourada, fagulhas de latão e anéis acústicos concêntricos
- * - Agulha de leitura de astrolábio com retículo de diamante e graduação 24-TET/harmônica
+ * optic-canvas.js (v1.5.1) — Estética Ateliê Sayr Studio · Espectro Mineral & Profundidade Luminosa
+ * - Distribuição cromática rica em 8 pigmentos joia/minerais alinhados ao Sayr Tape, Kinetix e Body
+ *   (ouro brunido, ciano Bósforo, ametista, esmeralda verdigris, cobre âmbar, lápis-lazúli, carmim, celadon)
+ * - Gradientes reais ao longo de cada traço + halo luminoso + filamento especular interno (zero visual chapado)
+ * - Sobretons harmônicos em cor complementar + partículas luminosas multicoloridas e anéis acústicos
+ * - Mantém 100% da edição de nós, Bézier, snap, desfazer/refazer e exportação PNG/SVG/WAV
  */
 
 import { freqToYNorm, yNormToFreq, snapYToGuide } from '../dsp/optic-score-model.js';
@@ -15,45 +15,71 @@ function readAtelierPalette() {
   const light = document.documentElement.getAttribute('data-mode') === 'light' ||
     document.documentElement.getAttribute('data-color-scheme') === 'light';
 
-  // Curated Oud Visualizer / Sayr Instrumentarium mineral & luthier pigments
-  const darkSwatches = {
-    sine:  ['#dfb86c', '#c99a49', '#e8cfa0', '#d49b54'], // Burnished Brass & Gold Leaf
-    odd:   ['#7bb8de', '#5ea394', '#8ea8c3', '#6da89a'], // Bosphorus Slate & Verdigris Patina
-    noise: ['#c8a3de', '#b86b62', '#a876d4', '#c98a76']  // Muted Amethyst & Carmine Lacquer
-  };
-  const lightSwatches = {
-    sine:  ['#9a6515', '#7c4f12', '#b07a24', '#8c5a18'],
-    odd:   ['#235b7c', '#256b5e', '#36557a', '#2e7064'],
-    noise: ['#6e468a', '#8f3a34', '#7b4c7d', '#9c4c3e']
-  };
+  const accent = g('--accent', light ? '#9a6515' : '#dfb86c');
+  const accent2 = g('--accent-2', light ? '#6e468a' : '#c8a3de');
+
+  // Curated 8-color Sayr Studio jewel & mineral spectrum (aligned with Tape & Kinetix)
+  const spectrumDark = [
+    accent,     // 0: Burnished Gold / Brass
+    '#4cc9f0',  // 1: Bosphorus Cyan
+    accent2,    // 2: Royal Amethyst
+    '#34d399',  // 3: Emerald Verdigris
+    '#e89154',  // 4: Copper Amber
+    '#60a5fa',  // 5: Lapis Azure
+    '#e87292',  // 6: Carmine Rose
+    '#a3cf62'   // 7: Celadon Leaf
+  ];
+
+  const spectrumLight = [
+    '#9a6515',  // 0: Deep Burnished Brass
+    '#14779c',  // 1: Deep Bosphorus Teal
+    '#734499',  // 2: Royal Plum
+    '#187a5b',  // 3: Deep Verdigris
+    '#b85a1c',  // 4: Burnt Ochre / Copper
+    '#255eb0',  // 5: Deep Lapis
+    '#ad3458',  // 6: Carmine Lacquer
+    '#527a1e'   // 7: Olive Celadon
+  ];
 
   return {
-    brass: g('--accent', light ? '#9a6515' : '#dfb86c'),
-    compare: g('--accent-2', light ? '#235b7c' : '#7bb8de'),
+    brass: accent,
+    compare: accent2,
     ink: g('--text', light ? '#261d14' : '#f2eadf'),
     muted: g('--text-muted', light ? '#6d5c49' : '#bfb3a3'),
     gridMajor: light ? 'rgba(66, 48, 24, 0.16)' : 'rgba(223, 184, 108, 0.16)',
     gridMinor: light ? 'rgba(66, 48, 24, 0.055)' : 'rgba(242, 234, 223, 0.045)',
-    purfling: light ? 'rgba(154, 101, 21, 0.34)' : 'rgba(223, 184, 108, 0.32)',
-    spotlight: light ? 'rgba(181, 128, 45, 0.09)' : 'rgba(212, 166, 84, 0.085)',
-    vignette: light ? 'rgba(112, 76, 36, 0.08)' : 'rgba(0, 0, 0, 0.32)',
-    swatches: light ? lightSwatches : darkSwatches,
+    purfling: light ? 'rgba(154, 101, 21, 0.34)' : 'rgba(223, 184, 108, 0.34)',
+    spectrum: light ? spectrumLight : spectrumDark,
     light
   };
 }
 
-function hexToRgba(hex, alpha) {
-  const clean = hex.replace('#', '');
-  const n = parseInt(clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean, 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+function colorWithAlpha(col, alpha) {
+  if (!col) return `rgba(223, 184, 108, ${alpha})`;
+  if (col.startsWith('#')) {
+    const clean = col.slice(1);
+    const hex = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+    const n = parseInt(hex, 16);
+    if (!Number.isNaN(n)) {
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+  }
+  return col;
 }
 
-function atelierStrokeHex(pal, timbre, idx) {
-  const bank = pal.swatches[timbre] || pal.swatches.sine;
-  return bank[idx % bank.length];
+/**
+ * Picks a rich primary + complementary secondary jewel pair for each stroke,
+ * distributing colors across the full Sayr 8-tone spectrum by stroke index, timbre, and pitch register.
+ */
+function strokeColorPair(pal, stroke, idx) {
+  const spec = pal.spectrum;
+  const timbreOffset = stroke.timbre === 'odd' ? 1 : stroke.timbre === 'noise' ? 2 : 0;
+  const midPt = stroke.points?.[Math.floor((stroke.points.length || 1) * 0.5)];
+  const pitchOffset = midPt ? Math.floor((1 - midPt.y) * 3) : 0;
+  const iA = (idx * 3 + timbreOffset * 2 + pitchOffset) % spec.length;
+  const iB = (iA + 2 + (idx % 2)) % spec.length;
+  const iC = (iA + 5) % spec.length;
+  return { primary: spec[iA], secondary: spec[iB], accent: spec[iC] };
 }
 
 function distToSegment(px, py, ax, ay, bx, by) {
@@ -344,17 +370,17 @@ export class OpticCanvasView {
   }
 
   spawnGildedMote(x, y, hex, intensity, kind = 'mote') {
-    if (this.particles.length > 160) return;
+    if (this.particles.length > 190) return;
     const ang = Math.random() * Math.PI * 2;
-    const spd = kind === 'ripple' ? 0 : (8 + Math.random() * 24 * intensity);
+    const spd = kind === 'ripple' ? 0 : (10 + Math.random() * 28 * intensity);
     this.particles.push({
       x,
       y,
       vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - (kind === 'ripple' ? 0 : 7),
+      vy: Math.sin(ang) * spd - (kind === 'ripple' ? 0 : 8),
       life: 1.0,
-      decay: kind === 'ripple' ? 0.85 : (0.48 + Math.random() * 0.55),
-      r: kind === 'ripple' ? (4 + intensity * 4) : (1.0 + Math.random() * 1.9 * intensity),
+      decay: kind === 'ripple' ? 0.8 : (0.45 + Math.random() * 0.55),
+      r: kind === 'ripple' ? (4.5 + intensity * 4.5) : (1.2 + Math.random() * 2.2 * intensity),
       hex,
       kind
     });
@@ -391,23 +417,32 @@ export class OpticCanvasView {
     const pal = readAtelierPalette();
     const st = this.getState();
 
-    // 1. Oud Visualizer "Ateliê Acústico" Spotlight & Quiet Vignette
-    const spot = ctx.createRadialGradient(w * 0.5, h * 0.48, 24, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    spot.addColorStop(0, pal.spotlight);
-    spot.addColorStop(0.62, 'transparent');
-    spot.addColorStop(1, pal.vignette);
-    ctx.fillStyle = spot;
+    // 1. Multi-Tonal Sayr Studio Atmospheric Nebula Backdrop (rich depth like Tape & Kinetix)
+    const nebA = ctx.createRadialGradient(w * 0.28, h * 0.36, 16, w * 0.28, h * 0.36, Math.max(w, h) * 0.62);
+    nebA.addColorStop(0, colorWithAlpha(pal.spectrum[0], pal.light ? 0.11 : 0.12));
+    nebA.addColorStop(0.55, colorWithAlpha(pal.spectrum[2], pal.light ? 0.05 : 0.06));
+    nebA.addColorStop(1, 'transparent');
+    ctx.fillStyle = nebA;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle brass purfling inlay rules along top & bottom edges
+    const nebB = ctx.createRadialGradient(w * 0.74, h * 0.62, 16, w * 0.74, h * 0.62, Math.max(w, h) * 0.58);
+    nebB.addColorStop(0, colorWithAlpha(pal.spectrum[1], pal.light ? 0.08 : 0.10));
+    nebB.addColorStop(0.55, colorWithAlpha(pal.spectrum[3], pal.light ? 0.04 : 0.05));
+    nebB.addColorStop(1, 'transparent');
+    ctx.fillStyle = nebB;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle brass-to-amethyst purfling inlay rules along top & bottom edges
     ctx.save();
-    const purf = ctx.createLinearGradient(w * 0.08, 0, w * 0.92, 0);
+    const purf = ctx.createLinearGradient(w * 0.06, 0, w * 0.94, 0);
     purf.addColorStop(0, 'transparent');
-    purf.addColorStop(0.5, pal.purfling);
+    purf.addColorStop(0.3, colorWithAlpha(pal.spectrum[0], 0.42));
+    purf.addColorStop(0.5, colorWithAlpha(pal.spectrum[2], 0.36));
+    purf.addColorStop(0.7, colorWithAlpha(pal.spectrum[1], 0.38));
     purf.addColorStop(1, 'transparent');
     ctx.fillStyle = purf;
-    ctx.fillRect(w * 0.08, 1, w * 0.84, 1);
-    ctx.fillRect(w * 0.08, h - 2, w * 0.84, 1);
+    ctx.fillRect(w * 0.06, 1, w * 0.88, 1.2);
+    ctx.fillRect(w * 0.06, h - 2, w * 0.88, 1.2);
     ctx.restore();
 
     // 2. Copperplate Engraving Pitch & Harmonic Grid
@@ -433,7 +468,6 @@ export class OpticCanvasView {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
     }
-    // Delicate vertical astrolabe time graduations
     for (let m = 1; m < 8; m++) {
       const x = (m / 8) * w;
       ctx.strokeStyle = pal.gridMinor;
@@ -443,118 +477,139 @@ export class OpticCanvasView {
 
     const playX = st.playhead * w;
 
-    // 3. Calligraphic Gold-Leaf & Mineral Ink Strokes (Refined Editorial Craft)
+    // 3. Dimensional Multi-Color Mineral & Luminous Ink Strokes
     st.strokes.forEach((stroke, idx) => {
       const layerGain = st.layerGains?.[stroke.timbre] ?? 1;
       const amp = stroke.amp ?? 1.0;
       const vib = stroke.vibrato ?? 0;
       const isSelected = idx === st.selectedIndex;
-      const baseAlpha = Math.max(0.2, Math.min(1, layerGain));
-      const primaryHex = atelierStrokeHex(pal, stroke.timbre, idx);
-      const secondaryHex = atelierStrokeHex(pal, stroke.timbre, idx + 1);
+      const baseAlpha = Math.max(0.22, Math.min(1, layerGain));
+      const { primary, secondary, accent } = strokeColorPair(pal, stroke, idx);
 
       if (stroke.tool === 'dot' || stroke.tool === 'spray') {
-        const baseR = stroke.tool === 'dot' ? 4.4 * amp : 2.1;
+        const baseR = stroke.tool === 'dot' ? 4.8 * amp : 2.3;
         for (let pi = 0; pi < stroke.points.length; pi++) {
           const pt = stroke.points[pi];
           const px = pt.x * w;
-          const py = pt.y * h + Math.sin(t * 1.6 + pi * 1.7 + idx) * 1.2;
-          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.045);
-          const r = baseR * (1 + nearPlay * 0.55);
+          const py = pt.y * h + Math.sin(t * 1.6 + pi * 1.7 + idx) * 1.4;
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.05);
+          const r = baseR * (1 + nearPlay * 0.6);
+          const dotCol = pal.spectrum[(idx * 3 + pi) % pal.spectrum.length];
 
           ctx.save();
-          // Outer engraved halo ring
+          // Luminous jewel aura
+          const aura = ctx.createRadialGradient(px, py, 0.5, px, py, r * 2.8);
+          aura.addColorStop(0, colorWithAlpha(dotCol, baseAlpha * 0.52));
+          aura.addColorStop(1, 'transparent');
+          ctx.fillStyle = aura;
           ctx.beginPath();
-          ctx.arc(px, py, r * 1.75, 0, Math.PI * 2);
-          ctx.strokeStyle = hexToRgba(primaryHex, baseAlpha * (0.28 + nearPlay * 0.42));
-          ctx.lineWidth = 0.85;
+          ctx.arc(px, py, r * 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Engraved outer halo ring
+          ctx.beginPath();
+          ctx.arc(px, py, r * 1.65, 0, Math.PI * 2);
+          ctx.strokeStyle = colorWithAlpha(dotCol, baseAlpha * (0.34 + nearPlay * 0.45));
+          ctx.lineWidth = 0.9;
           ctx.stroke();
 
           // Faceted jewel center
-          ctx.fillStyle = hexToRgba(primaryHex, baseAlpha * 0.92);
-          this.drawDiamond(ctx, px, py, r * 1.1);
-          ctx.fillStyle = hexToRgba(pal.ink, baseAlpha * 0.72);
+          ctx.fillStyle = colorWithAlpha(dotCol, baseAlpha * 0.95);
+          this.drawDiamond(ctx, px, py, r * 1.15);
+          ctx.fillStyle = colorWithAlpha(pal.ink, baseAlpha * 0.8);
           ctx.beginPath();
-          ctx.arc(px, py, r * 0.28, 0, Math.PI * 2);
+          ctx.arc(px, py, r * 0.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
-          if (nearPlay > 0.7 && Math.random() < (st.playing ? 0.24 : 0.02)) {
-            this.spawnGildedMote(px, py, primaryHex, amp, pi % 3 === 0 ? 'ripple' : 'mote');
+          if (nearPlay > 0.68 && Math.random() < (st.playing ? 0.28 : 0.025)) {
+            this.spawnGildedMote(px, py, dotCol, amp, pi % 3 === 0 ? 'ripple' : 'mote');
           }
         }
       } else if (stroke.points.length >= 2) {
-        // Subtle, poised harmonic breathing (refined & musical, never chaotic)
         const livePts = stroke.points.map((pt, i) => {
           const frac = i / Math.max(1, stroke.points.length - 1);
           const taper = Math.sin(frac * Math.PI);
-          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.06);
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.065);
           const wave =
-            Math.sin(t * 1.35 + frac * 5.2 + idx * 1.9) * 0.65 +
-            Math.cos(t * 2.4 - frac * 9.1 + idx * 0.7) * 0.35;
-          const driftAmp = (1.6 + vib * 6.5 + (st.playing ? nearPlay * 5.2 : 0)) * (0.2 + 0.8 * taper);
+            Math.sin(t * 1.45 + frac * 5.2 + idx * 1.9) * 0.62 +
+            Math.cos(t * 2.5 - frac * 9.1 + idx * 0.7) * 0.38;
+          const driftAmp = (1.9 + vib * 7.2 + (st.playing ? nearPlay * 5.8 : 0)) * (0.2 + 0.8 * taper);
           const sx = pt.x * w;
           const sy = pt.y * h + wave * driftAmp;
 
-          if (st.playing && nearPlay > 0.72 && Math.random() < 0.22) {
-            this.spawnGildedMote(sx, sy, i % 2 === 0 ? primaryHex : secondaryHex, amp, i % 5 === 0 ? 'ripple' : 'mote');
+          if (st.playing && nearPlay > 0.7 && Math.random() < 0.26) {
+            const pCol = i % 3 === 0 ? accent : i % 2 === 0 ? primary : secondary;
+            this.spawnGildedMote(sx, sy, pCol, amp, i % 4 === 0 ? 'ripple' : 'mote');
           }
           return { x: sx, y: sy, frac, taper, nearPlay };
         });
+
+        const first = livePts[0];
+        const last = livePts[livePts.length - 1];
+        const grad = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+        grad.addColorStop(0, colorWithAlpha(primary, baseAlpha * 0.94));
+        grad.addColorStop(0.52, colorWithAlpha(secondary, baseAlpha * 0.96));
+        grad.addColorStop(1, colorWithAlpha(accent, baseAlpha * 0.92));
+
+        const glowGrad = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+        glowGrad.addColorStop(0, colorWithAlpha(primary, baseAlpha * (isSelected ? 0.34 : 0.20)));
+        glowGrad.addColorStop(0.52, colorWithAlpha(secondary, baseAlpha * (isSelected ? 0.34 : 0.20)));
+        glowGrad.addColorStop(1, colorWithAlpha(accent, baseAlpha * (isSelected ? 0.30 : 0.16)));
 
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Pass 1: Soft atmospheric chiaroscuro wash under the calligraphic stroke
+        // Pass 1: Luminous multidimensional chromatic bloom
         ctx.beginPath();
         livePts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-        ctx.strokeStyle = hexToRgba(primaryHex, baseAlpha * (isSelected ? 0.24 : 0.13));
-        ctx.lineWidth = Math.max(6, 11 * amp);
+        ctx.strokeStyle = glowGrad;
+        ctx.lineWidth = Math.max(7.5, 13 * amp);
+        ctx.shadowColor = primary;
+        ctx.shadowBlur = pal.light ? 4 : 14;
         ctx.stroke();
+        ctx.shadowBlur = 0;
 
-        // Pass 2: Sumi-e / dip-pen variable-width mineral ink ribbon
+        // Pass 2: Variable-width calligraphic gradient ink ribbon
         for (let i = 0; i < livePts.length - 1; i++) {
           const p0 = livePts[i];
           const p1 = livePts[i + 1];
-          const pressure = 0.32 + 0.68 * Math.pow(p0.taper, 0.75);
-          const lw = Math.max(1.15, (1.4 + pressure * 3.1) * amp * (1 + p0.nearPlay * 0.45));
+          const pressure = 0.34 + 0.66 * Math.pow(p0.taper, 0.72);
+          const lw = Math.max(1.3, (1.6 + pressure * 3.4) * amp * (1 + p0.nearPlay * 0.5));
           ctx.beginPath();
           ctx.moveTo(p0.x, p0.y);
           ctx.lineTo(p1.x, p1.y);
-          ctx.strokeStyle = hexToRgba(primaryHex, baseAlpha * (0.86 + p0.nearPlay * 0.14));
+          ctx.strokeStyle = grad;
           ctx.lineWidth = lw;
           ctx.stroke();
         }
 
-        // Pass 3: Fine copperplate overtone ghost filament (luthier harmonic engraving)
+        // Pass 3: Complementary jewel overtone filament weaving along the stroke
         ctx.beginPath();
         for (let i = 0; i < livePts.length; i++) {
           const p = livePts[i];
-          const harmonicShift = Math.sin(p.frac * 10 - t * 1.8 + idx * 1.4) * (3.2 + amp * 3.8) * p.taper;
-          const gy = p.y - 4.5 * p.taper + harmonicShift;
+          const harmonicShift = Math.sin(p.frac * 10 - t * 1.9 + idx * 1.4) * (3.8 + amp * 4.2) * p.taper;
+          const gy = p.y - 4.8 * p.taper + harmonicShift;
           if (i === 0) ctx.moveTo(p.x, gy);
           else ctx.lineTo(p.x, gy);
         }
-        ctx.strokeStyle = hexToRgba(secondaryHex, baseAlpha * 0.44);
-        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = colorWithAlpha(secondary, baseAlpha * 0.56);
+        ctx.lineWidth = 1.05;
         ctx.stroke();
 
-        // Pass 4: Specular ivory hairline core when illuminated by playhead or selected
-        if (isSelected || livePts.some((p) => p.nearPlay > 0.35)) {
-          ctx.beginPath();
-          livePts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-          ctx.strokeStyle = hexToRgba(pal.ink, isSelected ? 0.55 : 0.32);
-          ctx.lineWidth = 0.8;
-          ctx.stroke();
-        }
+        // Pass 4: Incandescent specular hairline core (gives metallic/jewel depth)
+        ctx.beginPath();
+        livePts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.strokeStyle = colorWithAlpha(pal.ink, isSelected ? 0.68 : 0.32);
+        ctx.lineWidth = isSelected ? 1.15 : 0.75;
+        ctx.stroke();
 
-        // Delicate terminal brass finials at stroke endpoints
-        const first = livePts[0];
-        const last = livePts[livePts.length - 1];
-        ctx.fillStyle = hexToRgba(primaryHex, baseAlpha * 0.88);
-        this.drawDiamond(ctx, first.x, first.y, 2.8);
-        this.drawDiamond(ctx, last.x, last.y, 2.8);
+        // Faceted jewel finials at stroke endpoints
+        ctx.fillStyle = colorWithAlpha(primary, baseAlpha * 0.95);
+        this.drawDiamond(ctx, first.x, first.y, 3.2);
+        ctx.fillStyle = colorWithAlpha(accent, baseAlpha * 0.95);
+        this.drawDiamond(ctx, last.x, last.y, 3.2);
 
         ctx.restore();
       }
@@ -569,12 +624,12 @@ export class OpticCanvasView {
           const hx = p.x * w;
           const hy = p.y * h;
           ctx.beginPath();
-          ctx.arc(hx, hy, 7.2, 0, Math.PI * 2);
-          ctx.fillStyle = hexToRgba(primaryHex, 0.22);
+          ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = colorWithAlpha(primary, 0.28);
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(hx, hy, 4.0, 0, Math.PI * 2);
-          ctx.fillStyle = pal.brass;
+          ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = primary;
           ctx.fill();
           ctx.lineWidth = 1.4;
           ctx.strokeStyle = pal.ink;
@@ -584,27 +639,27 @@ export class OpticCanvasView {
       }
     });
 
-    // 4. Refined Gilded Dust Motes & Acoustic Ripples
+    // 4. Luminous Multi-Colored Dust Motes & Acoustic Ripples
     ctx.save();
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vx *= 0.97;
-      p.vy *= 0.97;
+      p.vx *= 0.972;
+      p.vy *= 0.972;
       p.life -= p.decay * dt;
       if (p.life <= 0) {
         this.particles.splice(i, 1);
         continue;
       }
       if (p.kind === 'ripple') {
-        ctx.strokeStyle = hexToRgba(p.hex, p.life * 0.45);
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = colorWithAlpha(p.hex, p.life * 0.55);
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * (2.6 - p.life * 1.6), 0, Math.PI * 2);
         ctx.stroke();
       } else {
-        ctx.fillStyle = hexToRgba(p.hex, p.life * 0.78);
+        ctx.fillStyle = colorWithAlpha(p.hex, p.life * 0.88);
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
         ctx.fill();
@@ -612,28 +667,34 @@ export class OpticCanvasView {
     }
     ctx.restore();
 
-    // 5. Astrolabe Brass Playhead Needle & Soft Warm Veil
+    // 5. Dual-Tone Astrolabe Playhead Needle & Soft Spectral Veil
     ctx.save();
-    const veil = ctx.createLinearGradient(playX - 42, 0, playX + 8, 0);
+    const veil = ctx.createLinearGradient(playX - 46, 0, playX + 10, 0);
     veil.addColorStop(0, 'transparent');
-    veil.addColorStop(0.84, hexToRgba(pal.brass, pal.light ? 0.14 : 0.16));
+    veil.addColorStop(0.55, colorWithAlpha(pal.spectrum[2], pal.light ? 0.08 : 0.10));
+    veil.addColorStop(0.86, colorWithAlpha(pal.spectrum[0], pal.light ? 0.16 : 0.20));
     veil.addColorStop(1, 'transparent');
     ctx.fillStyle = veil;
-    ctx.fillRect(playX - 42, 0, 50, h);
+    ctx.fillRect(playX - 46, 0, 56, h);
 
-    ctx.strokeStyle = hexToRgba(pal.brass, 0.85);
-    ctx.lineWidth = 1.15;
+    const needleGrad = ctx.createLinearGradient(playX, 0, playX, h);
+    needleGrad.addColorStop(0, pal.spectrum[0]);
+    needleGrad.addColorStop(0.5, pal.spectrum[1]);
+    needleGrad.addColorStop(1, pal.spectrum[2]);
+    ctx.strokeStyle = needleGrad;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(playX, 10);
     ctx.lineTo(playX, h - 10);
     ctx.stroke();
 
-    ctx.fillStyle = pal.brass;
-    this.drawDiamond(ctx, playX, 8, 4.2);
-    this.drawDiamond(ctx, playX, h - 8, 4.2);
+    ctx.fillStyle = pal.spectrum[0];
+    this.drawDiamond(ctx, playX, 8, 4.4);
+    ctx.fillStyle = pal.spectrum[2];
+    this.drawDiamond(ctx, playX, h - 8, 4.4);
     ctx.restore();
 
-    // 6. Editorial Oud-Visualizer Telemetry Labels (Tabular Monospace)
+    // 6. Editorial Telemetry Labels (Tabular Monospace)
     ctx.save();
     ctx.fillStyle = pal.muted;
     ctx.font = '500 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
