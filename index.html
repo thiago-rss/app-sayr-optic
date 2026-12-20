@@ -16,6 +16,7 @@
     </div>
     <div class="header-actions">
       <button id="btn-audio-toggle" type="button">Tocar</button>
+      <button id="btn-export-png" type="button">PNG</button>
       <button id="btn-export-svg" type="button">SVG</button>
       <button id="btn-export" type="button">WAV</button>
     </div>
@@ -26,6 +27,12 @@
 
     <section id="controls-panel" class="controls-panel" aria-label="Ferramentas de Partitura Óptica">
       <div class="toolbar-row">
+        <select id="sel-demo-preset" aria-label="Presets de demonstração">
+          <option value="">Presets Demo (Áudio Pronto)…</option>
+          <option value="harmonic-gliss">Demo: Glissando Harmônico (Âmbar + Ciano)</option>
+          <option value="spectral-cloud">Demo: Nuvem Espectral (3 Camadas)</option>
+          <option value="microtonal-weave">Demo: Trama Microtonal 24-TET (Ping-Pong)</option>
+        </select>
         <select id="sel-tool" aria-label="Ferramenta de desenho">
           <option value="line">Linha Livre</option>
           <option value="bezier">Curva Bézier</option>
@@ -49,6 +56,7 @@
         </label>
         <select id="sel-playmode" aria-label="Modo de reprodução">
           <option value="loop">Loop</option>
+          <option value="pingpong">Ping-Pong</option>
           <option value="linear">Linear</option>
           <option value="scrub">Scrub Manual</option>
         </select>
@@ -65,6 +73,14 @@
         <label class="ctrl">
           <span>Duração: <strong id="val-dur">10s</strong></span>
           <input id="rng-dur" type="range" min="4" max="30" step="1" value="10" />
+        </label>
+        <label class="ctrl">
+          <span>Velocidade: <strong id="val-speed">1.00x</strong></span>
+          <input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
+        </label>
+        <label class="ctrl">
+          <span>Intensidade Traço: <strong id="val-brush-amp">100%</strong></span>
+          <input id="rng-brush-amp" type="range" min="30" max="150" step="5" value="100" />
         </label>
         <label class="ctrl">
           <span>Âmbar (Senoide): <strong id="val-gain-sine">100%</strong></span>

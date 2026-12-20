@@ -1,9 +1,16 @@
 {
   "name": "Sayr Optic — Partitura Gráfica e Síntese Óptica",
-  "short_name": "sayr-optic",
+  "short_name": "Sayr Optic",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0d12",
   "theme_color": "#0b0d12",
-  "icons": []
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

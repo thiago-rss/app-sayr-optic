@@ -25,6 +25,14 @@ export class OpticCanvasView {
     return { x, y };
   }
 
+  computeStrokeAmp(ev, st) {
+    const base = st.brushAmp ?? 1.0;
+    if (typeof ev.pressure === 'number' && ev.pressure > 0 && ev.pressure !== 0.5) {
+      return Math.max(0.3, Math.min(1.5, base * (0.6 + ev.pressure * 0.9)));
+    }
+    return base;
+  }
+
   bindPointer() {
     this.canvas.addEventListener('pointerdown', (ev) => {
       this.canvas.setPointerCapture(ev.pointerId);
@@ -43,21 +51,22 @@ export class OpticCanvasView {
       }
 
       const pt = this.toNorm(ev, true);
+      const amp = this.computeStrokeAmp(ev, st);
       this.callbacks.onBeforeMutate?.();
 
       if (st.tool === 'dot') {
-        st.strokes.push({ tool: 'dot', timbre: st.timbre, points: [pt] });
+        st.strokes.push({ tool: 'dot', timbre: st.timbre, amp, points: [pt] });
         this.callbacks.onMutated?.();
         return;
       }
       if (st.tool === 'bezier') {
         this.bezierStart = pt;
-        this.drawingStroke = { tool: 'bezier', timbre: st.timbre, points: [pt, pt] };
+        this.drawingStroke = { tool: 'bezier', timbre: st.timbre, amp, points: [pt, pt] };
         st.strokes.push(this.drawingStroke);
         return;
       }
 
-      this.drawingStroke = { tool: st.tool, timbre: st.timbre, points: [pt] };
+      this.drawingStroke = { tool: st.tool, timbre: st.timbre, amp, points: [pt] };
       st.strokes.push(this.drawingStroke);
     });
 
@@ -164,9 +173,10 @@ export class OpticCanvasView {
     for (const stroke of st.strokes) {
       const color = TIMBRE_PALETTE[stroke.timbre]?.color || '#e5a93c';
       const layerGain = st.layerGains?.[stroke.timbre] ?? 1;
+      const amp = stroke.amp ?? 1.0;
       ctx.globalAlpha = Math.max(0.18, Math.min(1, layerGain));
       if (stroke.tool === 'dot' || stroke.tool === 'spray') {
-        const r = stroke.tool === 'dot' ? 5 : 2;
+        const r = stroke.tool === 'dot' ? 4.5 * amp : 2;
         ctx.fillStyle = color;
         for (const pt of stroke.points) {
           ctx.beginPath(); ctx.arc(pt.x * w, pt.y * h, r, 0, Math.PI * 2); ctx.fill();
@@ -178,7 +188,7 @@ export class OpticCanvasView {
           else ctx.lineTo(pt.x * w, pt.y * h);
         });
         ctx.strokeStyle = color;
-        ctx.lineWidth = 2.8;
+        ctx.lineWidth = Math.max(1.4, 2.8 * amp);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.stroke();

@@ -6,6 +6,7 @@ import {
   parseScoreFromSvg,
   renderOpticScoreOffline
 } from './dsp/optic-score-model.js';
+import { OPTIC_DEMO_PRESETS } from './dsp/optic-demo-presets.js';
 import { OpticCanvasView } from './ui/optic-canvas.js';
 
 const APP_SLUG = 'sayr-optic';
@@ -22,6 +23,9 @@ if ('serviceWorker' in navigator) {
 const state = {
   playing: false,
   playMode: 'loop',
+  playDir: 1,
+  speed: 1.0,
+  brushAmp: 1.0,
   tool: 'line',
   timbre: 'sine',
   guide: 'harmonics',
@@ -33,6 +37,7 @@ const state = {
     {
       tool: 'line',
       timbre: 'sine',
+      amp: 1.0,
       points: [
         { x: 0.08, y: 0.68 },
         { x: 0.35, y: 0.56 },
@@ -43,6 +48,7 @@ const state = {
     {
       tool: 'line',
       timbre: 'odd',
+      amp: 0.9,
       points: [
         { x: 0.18, y: 0.42 },
         { x: 0.52, y: 0.34 },
@@ -59,14 +65,17 @@ let audioCtx = null;
 let workletNode = null;
 let lastFrameMs = performance.now();
 
+const canvasEl = document.getElementById('primary-canvas');
 const elStatus = document.getElementById('status-pill');
 const btnAudio = document.getElementById('btn-audio-toggle');
+const btnExportPng = document.getElementById('btn-export-png');
 const btnExportWav = document.getElementById('btn-export');
 const btnExportSvg = document.getElementById('btn-export-svg');
 const btnClear = document.getElementById('btn-clear');
 const btnUndo = document.getElementById('btn-undo');
 const btnRedo = document.getElementById('btn-redo');
 const fileSvg = document.getElementById('file-svg');
+const selDemoPreset = document.getElementById('sel-demo-preset');
 const selTool = document.getElementById('sel-tool');
 const selTimbre = document.getElementById('sel-timbre');
 const selGuide = document.getElementById('sel-guide');
@@ -74,6 +83,10 @@ const chkSnap = document.getElementById('chk-snap');
 const selPlayMode = document.getElementById('sel-playmode');
 const rngDur = document.getElementById('rng-dur');
 const valDur = document.getElementById('val-dur');
+const rngSpeed = document.getElementById('rng-speed');
+const valSpeed = document.getElementById('val-speed');
+const rngBrushAmp = document.getElementById('rng-brush-amp');
+const valBrushAmp = document.getElementById('val-brush-amp');
 const rngGainSine = document.getElementById('rng-gain-sine');
 const rngGainOdd = document.getElementById('rng-gain-odd');
 const rngGainNoise = document.getElementById('rng-gain-noise');
@@ -87,6 +100,7 @@ function cloneStrokes(strokes) {
   return strokes.map((s) => ({
     tool: s.tool,
     timbre: s.timbre,
+    amp: s.amp ?? 1.0,
     points: s.points.map((p) => ({ x: p.x, y: p.y }))
   }));
 }
@@ -140,8 +154,40 @@ async function toggleAudio() {
   if (!state.playing) workletNode?.port.postMessage({ type: 'silence' });
 }
 
+async function applyDemoPreset(presetId) {
+  const preset = OPTIC_DEMO_PRESETS[presetId];
+  if (!preset) return;
+  pushHistorySnapshot();
+  state.strokes = cloneStrokes(preset.strokes);
+  state.guide = preset.guide;
+  selGuide.value = preset.guide;
+  state.playMode = preset.playMode;
+  selPlayMode.value = preset.playMode;
+  state.playDir = 1;
+  state.playhead = 0;
+  state.durationSec = preset.durationSec;
+  rngDur.value = String(preset.durationSec);
+  valDur.textContent = `${preset.durationSec}s`;
+  state.speed = preset.speed;
+  rngSpeed.value = String(preset.speed);
+  valSpeed.textContent = `${preset.speed.toFixed(2)}x`;
+  state.layerGains = { ...preset.layerGains };
+  rngGainSine.value = String(Math.round(state.layerGains.sine * 100));
+  valGainSine.textContent = `${rngGainSine.value}%`;
+  rngGainOdd.value = String(Math.round(state.layerGains.odd * 100));
+  valGainOdd.textContent = `${rngGainOdd.value}%`;
+  rngGainNoise.value = String(Math.round(state.layerGains.noise * 100));
+  valGainNoise.textContent = `${rngGainNoise.value}%`;
+
+  await ensureAudio();
+  workletNode?.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+  state.playing = true;
+  btnAudio.textContent = 'Pausar';
+  setStatus(`Demo: ${presetId}`);
+}
+
 const canvasView = new OpticCanvasView(
-  document.getElementById('primary-canvas'),
+  canvasEl,
   () => state,
   {
     onBeforeMutate: () => pushHistorySnapshot(),
@@ -162,17 +208,25 @@ function tick(nowMs) {
   lastFrameMs = nowMs;
 
   if (state.playing && state.playMode !== 'scrub') {
-    state.playhead += dt / state.durationSec;
-    if (state.playhead >= 1) {
-      if (state.playMode === 'loop') state.playhead -= 1;
-      else {
-        state.playhead = 0;
-        state.playing = false;
-        btnAudio.textContent = 'Tocar';
-        workletNode?.port.postMessage({ type: 'silence' });
-        setStatus('Fim da partitura');
+    const step = (dt * state.speed) / state.durationSec;
+    if (state.playMode === 'pingpong') {
+      state.playhead += step * state.playDir;
+      if (state.playhead >= 1) { state.playhead = 1; state.playDir = -1; }
+      else if (state.playhead <= 0) { state.playhead = 0; state.playDir = 1; }
+    } else {
+      state.playhead += step;
+      if (state.playhead >= 1) {
+        if (state.playMode === 'loop') state.playhead -= 1;
+        else {
+          state.playhead = 0;
+          state.playing = false;
+          btnAudio.textContent = 'Tocar';
+          workletNode?.port.postMessage({ type: 'silence' });
+          setStatus('Fim da partitura');
+        }
       }
     }
+
     if (state.playing) {
       workletNode?.port.postMessage({
         type: 'setPartials',
@@ -186,6 +240,9 @@ function tick(nowMs) {
 }
 
 btnAudio.addEventListener('click', toggleAudio);
+selDemoPreset.addEventListener('change', () => {
+  if (selDemoPreset.value) applyDemoPreset(selDemoPreset.value);
+});
 selTool.addEventListener('change', () => { state.tool = selTool.value; });
 selTimbre.addEventListener('change', () => { state.timbre = selTimbre.value; });
 selGuide.addEventListener('change', () => { state.guide = selGuide.value; });
@@ -193,7 +250,10 @@ chkSnap.addEventListener('change', () => {
   state.snapToGuide = chkSnap.checked;
   setStatus(state.snapToGuide ? 'Snap à grade ativo' : 'Desenho livre');
 });
-selPlayMode.addEventListener('change', () => { state.playMode = selPlayMode.value; });
+selPlayMode.addEventListener('change', () => {
+  state.playMode = selPlayMode.value;
+  state.playDir = 1;
+});
 
 btnUndo.addEventListener('click', undo);
 btnRedo.addEventListener('click', redo);
@@ -216,6 +276,17 @@ btnClear.addEventListener('click', () => {
 rngDur.addEventListener('input', () => {
   state.durationSec = Number(rngDur.value);
   valDur.textContent = `${state.durationSec}s`;
+});
+
+rngSpeed.addEventListener('input', () => {
+  state.speed = Number(rngSpeed.value);
+  valSpeed.textContent = `${state.speed.toFixed(2)}x`;
+});
+
+rngBrushAmp.addEventListener('input', () => {
+  const pct = Number(rngBrushAmp.value);
+  state.brushAmp = pct / 100;
+  valBrushAmp.textContent = `${pct}%`;
 });
 
 function bindLayerGain(inputEl, valEl, key) {
@@ -251,6 +322,14 @@ fileSvg.addEventListener('change', async () => {
   }
 });
 
+btnExportPng.addEventListener('click', () => {
+  canvasEl.toBlob((blob) => {
+    if (!blob) return;
+    triggerBlobDownload(blob, 'sayr-optic-score.png');
+    setStatus('PNG exportado');
+  }, 'image/png');
+});
+
 btnExportSvg.addEventListener('click', () => {
   const svg = exportScoreToSvg(state.strokes, state.durationSec);
   triggerBlobDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'sayr-optic-score.svg');
@@ -270,4 +349,4 @@ btnExportWav.addEventListener('click', () => {
 
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.2.0-mvp pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.3.0-beta pronto.`);

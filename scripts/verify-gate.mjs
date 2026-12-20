@@ -17,7 +17,7 @@ function collectJs(dir, out = []) {
   return out;
 }
 
-for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
+for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets/icon.svg', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
   check(fs.existsSync(req), `Arquivo obrigatório ausente: ${req}`);
 }
 
@@ -36,6 +36,7 @@ for (const jsFile of collectJs('.')) {
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 check(sw.includes(`CACHE_PREFIX = '${SLUG}-'`), `sw.js sem CACHE_PREFIX '${SLUG}-'`);
+check(sw.includes(`CACHE_NAME = '${SLUG}-v2'`), `sw.js sem CACHE_NAME '${SLUG}-v2'`);
 check(sw.includes('startsWith(CACHE_PREFIX)'), 'sw.js sem filtro por CACHE_PREFIX');
 check(!sw.includes('../'), 'sw.js não pode referenciar caminhos fora do app');
 
@@ -50,12 +51,13 @@ if (csp) {
   check(csp[1].includes("object-src 'none'"), 'CSP sem object-src none');
 }
 check(html.includes('data-sayr-header'), 'Header sem data-sayr-header');
+check(html.includes('sel-demo-preset'), 'index.html sem seletor de presets de demonstração (sel-demo-preset)');
 
 const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
-check(Boolean(manifest.name && manifest.short_name), 'manifest.webmanifest incompleto');
+check(Boolean(manifest.name && manifest.short_name && Array.isArray(manifest.icons) && manifest.icons.length > 0), 'manifest.webmanifest incompleto ou sem ícones');
 
 if (failures.length > 0) {
   console.error(`❌ GATE [${SLUG}] FALHOU:\n` + failures.map((f) => `  - ${f}`).join('\n'));
   process.exit(1);
 }
-console.log(`✅ GATE [${SLUG}] APROVADO (standalone, CSP, zero innerHTML, SW isolado).`);
+console.log(`✅ GATE [${SLUG}] APROVADO (standalone v0.3, PWA v2, demos, CSP, zero innerHTML).`);

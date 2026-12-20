@@ -63,6 +63,7 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
     if (!stroke.points || stroke.points.length === 0) continue;
     const lg = gainFor(stroke.timbre);
     if (lg <= 1e-4) continue;
+    const strokeAmp = Number.isFinite(stroke.amp) ? Math.max(0.2, Math.min(1.5, stroke.amp)) : 1.0;
 
     if (stroke.tool === 'dot') {
       const pt = stroke.points[0];
@@ -70,7 +71,7 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
       if (dt <= 0.02) {
         partials.push({
           freq: yNormToFreq(pt.y),
-          amp: 0.24 * (1 - dt / 0.02) * lg,
+          amp: 0.24 * (1 - dt / 0.02) * lg * strokeAmp,
           timbre: stroke.timbre
         });
       }
@@ -83,7 +84,7 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
         if (dt <= hitWindow) {
           partials.push({
             freq: yNormToFreq(pt.y),
-            amp: 0.075 * (1 - dt / hitWindow) * lg,
+            amp: 0.075 * (1 - dt / hitWindow) * lg * strokeAmp,
             timbre: stroke.timbre
           });
           if (partials.length >= maxPartials) return partials;
@@ -102,7 +103,7 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, 
         const span = maxX - minX;
         const u = span > 1e-6 ? (tNorm - a.x) / (b.x - a.x) : 0.5;
         const y = a.y + (b.y - a.y) * Math.max(0, Math.min(1, u));
-        partials.push({ freq: yNormToFreq(y), amp: 0.14 * lg, timbre: stroke.timbre });
+        partials.push({ freq: yNormToFreq(y), amp: 0.14 * lg * strokeAmp, timbre: stroke.timbre });
         break;
       }
     }
@@ -184,16 +185,17 @@ export function exportScoreToSvg(strokes, durationSec = 10, width = 1200, height
 
   for (const stroke of strokes) {
     const color = TIMBRE_PALETTE[stroke.timbre]?.color || '#e5a93c';
+    const amp = Number.isFinite(stroke.amp) ? Math.max(0.2, Math.min(1.5, stroke.amp)) : 1.0;
     if (stroke.tool === 'dot' || stroke.tool === 'spray') {
-      const rad = stroke.tool === 'dot' ? 6 : 2.5;
+      const rad = stroke.tool === 'dot' ? (6 * amp).toFixed(2) : '2.5';
       for (const pt of stroke.points) {
-        lines.push(`  <circle cx="${(pt.x * width).toFixed(2)}" cy="${(pt.y * height).toFixed(2)}" r="${rad}" fill="${color}" fill-opacity="0.88" />`);
+        lines.push(`  <circle cx="${(pt.x * width).toFixed(2)}" cy="${(pt.y * height).toFixed(2)}" r="${rad}" fill="${color}" fill-opacity="0.88" data-amp="${amp.toFixed(2)}" />`);
       }
     } else if (stroke.points.length >= 2) {
       const d = stroke.points
         .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${(pt.x * width).toFixed(2)} ${(pt.y * height).toFixed(2)}`)
         .join(' ');
-      lines.push(`  <path d="${d}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`);
+      lines.push(`  <path d="${d}" fill="none" stroke="${color}" stroke-width="${(3 * amp).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round" data-amp="${amp.toFixed(2)}" />`);
     }
   }
 
@@ -233,7 +235,9 @@ export function parseScoreFromSvg(svgText) {
     const dMatch = attrs.match(/\bd\s*=\s*"([^"]+)"/i);
     if (!dMatch) continue;
     const strokeMatch = attrs.match(/\bstroke\s*=\s*"([^"]+)"/i);
+    const ampMatch = attrs.match(/\bdata-amp\s*=\s*"([^"]+)"/i);
     const timbre = COLOR_TO_TIMBRE[(strokeMatch?.[1] || '').toLowerCase()] || 'sine';
+    const amp = Number.isFinite(Number(ampMatch?.[1])) ? Number(ampMatch[1]) : 1.0;
 
     const points = [];
     const coordRegex = /[ML]\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/gi;
@@ -245,7 +249,7 @@ export function parseScoreFromSvg(svgText) {
       });
     }
     if (points.length >= 2) {
-      strokes.push({ tool: 'line', timbre, points });
+      strokes.push({ tool: 'line', timbre, amp, points });
     }
   }
 
@@ -255,6 +259,8 @@ export function parseScoreFromSvg(svgText) {
     const cx = Number(attrs.match(/\bcx\s*=\s*"([^"]+)"/i)?.[1]);
     const cy = Number(attrs.match(/\bcy\s*=\s*"([^"]+)"/i)?.[1]);
     const r = Number(attrs.match(/\br\s*=\s*"([^"]+)"/i)?.[1] ?? 6);
+    const ampMatch = attrs.match(/\bdata-amp\s*=\s*"([^"]+)"/i);
+    const amp = Number.isFinite(Number(ampMatch?.[1])) ? Number(ampMatch[1]) : 1.0;
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
     const fillMatch = attrs.match(/\bfill\s*=\s*"([^"]+)"/i);
     const timbre = COLOR_TO_TIMBRE[(fillMatch?.[1] || '').toLowerCase()] || 'sine';
@@ -262,15 +268,15 @@ export function parseScoreFromSvg(svgText) {
       x: Math.max(0, Math.min(1, cx / width)),
       y: Math.max(0, Math.min(1, cy / height))
     };
-    if (r >= 4) {
-      strokes.push({ tool: 'dot', timbre, points: [pt] });
+    if (r >= 3.5) {
+      strokes.push({ tool: 'dot', timbre, amp, points: [pt] });
     } else {
       sprayByTimbre[timbre].push(pt);
     }
   }
 
   for (const [timbre, pts] of Object.entries(sprayByTimbre)) {
-    if (pts.length > 0) strokes.push({ tool: 'spray', timbre, points: pts });
+    if (pts.length > 0) strokes.push({ tool: 'spray', timbre, amp: 1.0, points: pts });
   }
 
   return { durationSec, strokes };

@@ -1,13 +1,15 @@
 const CACHE_PREFIX = 'sayr-optic-';
-const CACHE_NAME = 'sayr-optic-v1';
+const CACHE_NAME = 'sayr-optic-v2';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/icon.svg',
   './src/main.js',
   './src/styles.css',
   './src/core/wav-encoder.js',
   './src/dsp/optic-score-model.js',
+  './src/dsp/optic-demo-presets.js',
   './src/dsp/sayr-optic-processor.js',
   './src/ui/optic-canvas.js'
 ];

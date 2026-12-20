@@ -1,12 +1,13 @@
 {
   "name": "app-sayr-optic",
-  "version": "0.2.0-mvp",
+  "version": "0.3.0-beta",
   "private": true,
   "type": "module",
   "description": "Sayr Optic — Partitura gráfica e sintetizador óptico aditivo standalone (128 parciais) em AudioWorklet",
   "scripts": {
     "test": "node --test scripts/test.mjs",
     "gate": "node scripts/verify-gate.mjs",
+    "e2e": "node scripts/verify-e2e.mjs",
     "verify": "npm test && npm run gate"
   }
 }
