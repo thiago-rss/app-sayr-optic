@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-sayr-theme="damascus_oud" data-shape="fluid" data-color-scheme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,116 +9,143 @@
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
 <body>
+  <div class="sayr-mist" aria-hidden="true"></div>
+
   <header class="app-header" data-sayr-header>
     <div class="brand">
-      <span class="app-title">Sayr Optic</span>
+      <svg class="brand-rosette" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <polygon points="16.5,4 31.5,4 44,16.5 44,31.5 31.5,44 16.5,44 4,31.5 4,16.5" stroke="currentColor" stroke-width="1.5" opacity="0.85" />
+        <polygon points="24,8 35.3,12.7 40,24 35.3,35.3 24,40 12.7,35.3 8,24 12.7,12.7" stroke="currentColor" stroke-width="1.1" opacity="0.45" />
+        <path d="M13.5 25 C16.8 14.5, 22.2 14.5, 24 24 C25.8 33.5, 31.2 33.5, 34.5 23" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <div class="brand-meta">
+        <span class="brand-kicker">Sayr Lab</span>
+        <span class="app-title">Sayr Optic</span>
+      </div>
       <span id="status-pill" class="status-pill">128 parciais</span>
     </div>
     <div class="header-actions">
-      <button id="btn-audio-toggle" type="button">Tocar</button>
-      <button id="btn-export-png" type="button">PNG</button>
-      <button id="btn-export-svg" type="button">SVG</button>
+      <button id="btn-audio-toggle" type="button" class="is-primary">Tocar</button>
       <button id="btn-export" type="button">WAV</button>
+      <button id="btn-stage-focus" type="button" aria-pressed="false" title="Modo Foco (ocultar deck)">Foco</button>
+      <button id="btn-appearance" type="button" aria-expanded="false" aria-controls="appearance-popover" title="Paleta e Arquitetura Sayr">◈</button>
+      <div id="appearance-popover" class="appearance-popover" hidden>
+        <span class="pop-kicker">Atelier · Aparência</span>
+        <label class="pop-field">
+          <span>Paleta WCAG</span>
+          <select id="sel-sayr-theme" aria-label="Paleta visual Sayr"></select>
+        </label>
+        <label class="pop-field">
+          <span>Arquitetura</span>
+          <select id="sel-sayr-shape" aria-label="Arquitetura de forma Sayr"></select>
+        </label>
+      </div>
     </div>
   </header>
 
   <main class="stage">
-    <canvas id="primary-canvas" aria-label="Partitura gráfica tempo por frequência"></canvas>
+    <div class="stage-shell">
+      <canvas id="primary-canvas" aria-label="Partitura gráfica tempo por frequência"></canvas>
+    </div>
 
     <section id="controls-panel" class="controls-panel" aria-label="Ferramentas de Partitura Óptica">
-      <div class="toolbar-row">
-        <select id="sel-demo-preset" aria-label="Presets de demonstração">
-          <option value="">Presets Demo (Áudio Pronto)…</option>
-          <option value="harmonic-gliss">Demo: Glissando Harmônico (Âmbar + Ciano)</option>
-          <option value="spectral-cloud">Demo: Nuvem Espectral (3 Camadas)</option>
-          <option value="microtonal-weave">Demo: Trama Microtonal 24-TET (Ping-Pong)</option>
-        </select>
-        <select id="sel-optic-sample" aria-label="Amostra WAV de referência">
-          <option value="">Amostras Ref. .WAV…</option>
-          <option value="optic-ref-gliss.wav">Ouvir WAV Ref: Glissando Harmônico</option>
-          <option value="optic-ref-microtonal.wav">Ouvir WAV Ref: Trama 24-TET</option>
-        </select>
-        <select id="sel-tool" aria-label="Ferramenta de desenho">
-          <option value="line">Linha Livre</option>
-          <option value="bezier">Curva Bézier</option>
-          <option value="spray">Pincel Espectral</option>
-          <option value="dot">Ponto Percussivo</option>
-          <option value="erase">Borracha</option>
-        </select>
-        <select id="sel-timbre" aria-label="Paleta de timbre">
-          <option value="sine">Âmbar · Senoide Pura</option>
-          <option value="odd">Ciano · Harmônicos Ímpares</option>
-          <option value="noise">Violeta · Banda Estreita</option>
-        </select>
-        <select id="sel-guide" aria-label="Guias visuais de frequência">
-          <option value="harmonics">Guias: Harmônicos Naturais</option>
-          <option value="microtonal">Guias: Microtonal 24-TET</option>
-          <option value="free">Guias: Livre</option>
-        </select>
-        <label class="snap-toggle">
-          <input id="chk-snap" type="checkbox" />
-          <span>Snap</span>
-        </label>
-        <select id="sel-playmode" aria-label="Modo de reprodução">
-          <option value="loop">Loop</option>
-          <option value="pingpong">Ping-Pong</option>
-          <option value="linear">Linear</option>
-          <option value="scrub">Scrub Manual</option>
-        </select>
-        <button id="btn-undo" type="button" disabled title="Desfazer (Ctrl/Cmd+Z)">Desfazer</button>
-        <button id="btn-redo" type="button" disabled title="Refazer (Ctrl/Cmd+Shift+Z)">Refazer</button>
-        <button id="btn-flip-y" type="button" title="Inverter eixo de frequência">Inverter Altura</button>
-        <button id="btn-reverse-x" type="button" title="Reverter eixo de tempo">Reverter Tempo</button>
-        <button id="btn-shift-down" type="button" title="Transpor -1 oitava">-1 Oit</button>
-        <button id="btn-shift-up" type="button" title="Transpor +1 oitava">+1 Oit</button>
-        <button id="btn-canon" type="button" title="Duplicar traços em cânone (5ª justa)">Cânone 5ª</button>
-        <button id="btn-mirror-x" type="button" title="Espelhar partitura em palíndromo temporal">Espelho X</button>
-        <button id="btn-gen-chord" type="button" title="Gerar série harmônica no canvas">Série Harmônica</button>
-        <button id="btn-export-pack" type="button">Salvar .sayrpack</button>
-        <label class="file-btn">
-          Abrir .sayrpack
-          <input id="inp-sayrpack" type="file" accept=".sayrpack,.json" hidden />
-        </label>
-        <label class="file-btn">
-          Importar SVG
-          <input id="file-svg" type="file" accept=".svg,image/svg+xml" hidden />
-        </label>
-        <button id="btn-clear" type="button">Limpar</button>
+      <div class="deck-head">
+        <div class="deck-tabs" role="tablist" aria-label="Seções do deck">
+          <button type="button" class="deck-tab is-active" role="tab" aria-selected="true" data-deck-tab="draw">Desenho &amp; Síntese</button>
+          <button type="button" class="deck-tab" role="tab" aria-selected="false" data-deck-tab="transform">Transformar &amp; Exportar</button>
+        </div>
+        <div class="deck-quick-group">
+          <select id="sel-demo-preset" aria-label="Presets de demonstração">
+            <option value="">Presets Demo (Áudio Pronto)…</option>
+            <option value="harmonic-gliss">Demo: Glissando Harmônico (Âmbar + Ciano)</option>
+            <option value="spectral-cloud">Demo: Nuvem Espectral (3 Camadas)</option>
+            <option value="microtonal-weave">Demo: Trama Microtonal 24-TET (Ping-Pong)</option>
+          </select>
+          <select id="sel-optic-sample" aria-label="Amostra WAV de referência">
+            <option value="">Amostras Ref. .WAV…</option>
+            <option value="optic-ref-gliss.wav">Ouvir WAV Ref: Glissando Harmônico</option>
+            <option value="optic-ref-microtonal.wav">Ouvir WAV Ref: Trama 24-TET</option>
+          </select>
+        </div>
       </div>
 
-      <div class="controls-grid">
-        <label class="ctrl">
-          <span>Duração: <strong id="val-dur">10s</strong></span>
-          <input id="rng-dur" type="range" min="4" max="30" step="1" value="10" />
-        </label>
-        <label class="ctrl">
-          <span>Velocidade: <strong id="val-speed">1.00x</strong></span>
-          <input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
-        </label>
-        <label class="ctrl">
-          <span>Suavização (Pad): <strong id="val-smooth">25%</strong></span>
-          <input id="rng-smooth" type="range" min="0" max="90" step="5" value="25" />
-        </label>
-        <label class="ctrl">
-          <span>Intensidade Traço: <strong id="val-brush-amp">100%</strong></span>
-          <input id="rng-brush-amp" type="range" min="30" max="150" step="5" value="100" />
-        </label>
-        <label class="ctrl">
-          <span>Âmbar (Senoide): <strong id="val-gain-sine">100%</strong></span>
-          <input id="rng-gain-sine" type="range" min="0" max="150" step="5" value="100" />
-        </label>
-        <label class="ctrl">
-          <span>Ciano (Ímpares): <strong id="val-gain-odd">100%</strong></span>
-          <input id="rng-gain-odd" type="range" min="0" max="150" step="5" value="100" />
-        </label>
-        <label class="ctrl">
-          <span>Violeta (Banda): <strong id="val-gain-noise">100%</strong></span>
-          <input id="rng-gain-noise" type="range" min="0" max="150" step="5" value="100" />
-        </label>
+      <div class="deck-panel" data-deck-panel="draw">
+        <div class="toolbar-row">
+          <div class="cluster">
+            <span class="cluster-lbl">Pincel</span>
+            <select id="sel-tool" aria-label="Ferramenta de desenho">
+              <option value="line">Linha Livre</option>
+              <option value="bezier">Curva Bézier</option>
+              <option value="spray">Pincel Espectral</option>
+              <option value="dot">Ponto Percussivo</option>
+              <option value="erase">Borracha</option>
+            </select>
+            <select id="sel-timbre" aria-label="Paleta de timbre">
+              <option value="sine">Âmbar · Senoide Pura</option>
+              <option value="odd">Ciano · Harmônicos Ímpares</option>
+              <option value="noise">Violeta · Banda Estreita</option>
+            </select>
+          </div>
+          <div class="cluster">
+            <span class="cluster-lbl">Grade &amp; Leitura</span>
+            <select id="sel-guide" aria-label="Guias visuais de frequência">
+              <option value="harmonics">Guias: Harmônicos Naturais</option>
+              <option value="microtonal">Guias: Microtonal 24-TET</option>
+              <option value="free">Guias: Livre</option>
+            </select>
+            <label class="snap-toggle"><input id="chk-snap" type="checkbox" /><span>Snap</span></label>
+            <select id="sel-playmode" aria-label="Modo de reprodução">
+              <option value="loop">Loop</option>
+              <option value="pingpong">Ping-Pong</option>
+              <option value="linear">Linear</option>
+              <option value="scrub">Scrub Manual</option>
+            </select>
+          </div>
+          <div class="cluster">
+            <span class="cluster-lbl">Edição</span>
+            <button id="btn-undo" type="button" disabled title="Desfazer (Ctrl/Cmd+Z)">Desfazer</button>
+            <button id="btn-redo" type="button" disabled title="Refazer (Ctrl/Cmd+Shift+Z)">Refazer</button>
+            <button id="btn-clear" type="button">Limpar</button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <label class="ctrl"><span>Duração <strong id="val-dur">10s</strong></span><input id="rng-dur" type="range" min="4" max="30" step="1" value="10" /></label>
+          <label class="ctrl"><span>Velocidade <strong id="val-speed">1.00x</strong></span><input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" /></label>
+          <label class="ctrl"><span>Suavização (Pad) <strong id="val-smooth">25%</strong></span><input id="rng-smooth" type="range" min="0" max="90" step="5" value="25" /></label>
+          <label class="ctrl"><span>Intensidade Traço <strong id="val-brush-amp">100%</strong></span><input id="rng-brush-amp" type="range" min="30" max="150" step="5" value="100" /></label>
+          <label class="ctrl"><span>Âmbar (Senoide) <strong id="val-gain-sine">100%</strong></span><input id="rng-gain-sine" type="range" min="0" max="150" step="5" value="100" /></label>
+          <label class="ctrl"><span>Ciano (Ímpares) <strong id="val-gain-odd">100%</strong></span><input id="rng-gain-odd" type="range" min="0" max="150" step="5" value="100" /></label>
+          <label class="ctrl"><span>Violeta (Banda) <strong id="val-gain-noise">100%</strong></span><input id="rng-gain-noise" type="range" min="0" max="150" step="5" value="100" /></label>
+        </div>
+      </div>
+
+      <div class="deck-panel" data-deck-panel="transform" hidden>
+        <div class="toolbar-row">
+          <div class="cluster">
+            <span class="cluster-lbl">Transformações</span>
+            <button id="btn-flip-y" type="button" title="Inverter eixo de frequência">Inverter Altura</button>
+            <button id="btn-reverse-x" type="button" title="Reverter eixo de tempo">Reverter Tempo</button>
+            <button id="btn-shift-down" type="button" title="Transpor -1 oitava">-1 Oit</button>
+            <button id="btn-shift-up" type="button" title="Transpor +1 oitava">+1 Oit</button>
+            <button id="btn-canon" type="button" title="Duplicar traços em cânone (5ª justa)">Cânone 5ª</button>
+            <button id="btn-mirror-x" type="button" title="Espelhar partitura em palíndromo temporal">Espelho X</button>
+            <button id="btn-gen-chord" type="button" title="Gerar série harmônica no canvas">Série Harmônica</button>
+          </div>
+          <div class="cluster">
+            <span class="cluster-lbl">Partitura &amp; Pack</span>
+            <button id="btn-export-png" type="button">PNG</button>
+            <button id="btn-export-svg" type="button">SVG</button>
+            <label class="file-btn">Importar SVG<input id="file-svg" type="file" accept=".svg,image/svg+xml" hidden /></label>
+            <button id="btn-export-pack" type="button">Salvar .sayrpack</button>
+            <label class="file-btn">Abrir .sayrpack<input id="inp-sayrpack" type="file" accept=".sayrpack,.json" hidden /></label>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
+  <button id="btn-zen-exit" type="button" class="zen-exit-pill is-primary" hidden>Sair do Foco (Esc)</button>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

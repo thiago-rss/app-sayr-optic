@@ -1,3 +1,4 @@
+import { initSayrShell } from './ui/sayr-shell.js';
 import { encodeWavArrayBufferFromChannels, triggerBlobDownload } from './core/wav-encoder.js';
 import {
   MAX_PARTIALS,
@@ -579,3 +580,5 @@ restoreSession();
 updateHistoryButtons();
 requestAnimationFrame(tick);
 console.info(`[${APP_SLUG}] standalone v0.9.0-rc1 pronto.`);
+
+initSayrShell();

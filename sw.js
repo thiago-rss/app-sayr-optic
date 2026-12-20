@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sayr-optic-';
-const CACHE_NAME = 'sayr-optic-v9';
+const CACHE_NAME = 'sayr-optic-v10';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
   './assets/samples/optic-ref-microtonal.wav',
   './src/main.js',
   './src/styles.css',
+  './src/ui/sayr-shell.js',
   './src/core/wav-encoder.js',
   './src/dsp/optic-score-model.js',
   './src/dsp/optic-demo-presets.js',
