@@ -106,3 +106,26 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); }
 .ctrl strong { color: var(--text); }
 .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* v0.9-rc1 polish */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent, #d4a373);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  [data-sayr-header] {
+    max-height: 96px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .control-grid,
+  .controls-bar {
+    gap: 6px;
+  }
+  body {
+    overflow-x: hidden;
+  }
+}

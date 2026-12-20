@@ -10,6 +10,8 @@ import { OPTIC_DEMO_PRESETS } from './dsp/optic-demo-presets.js';
 import { OpticCanvasView } from './ui/optic-canvas.js';
 
 const APP_SLUG = 'sayr-optic';
+const SESSION_KEY = 'sayr-optic:session:v1';
+let sessionSaveTimer = null;
 const MAX_HISTORY = 40;
 
 if ('serviceWorker' in navigator) {
@@ -110,6 +112,58 @@ const valGainNoise = document.getElementById('val-gain-noise');
 
 function setStatus(t) { if (elStatus) elStatus.textContent = t; }
 
+function saveSessionDebounced() {
+  clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        strokes: state.strokes,
+        durationSec: state.durationSec,
+        speed: state.speed,
+        playMode: state.playMode,
+        guide: state.guide,
+        layerGains: state.layerGains,
+        smoothing: state.smoothing
+      }));
+    } catch { /* ignore storage quota/privacy errors */ }
+  }, 250);
+}
+
+function restoreSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (Array.isArray(saved?.strokes)) state.strokes = cloneStrokes(saved.strokes);
+    if (typeof saved?.durationSec === 'number' && Number.isFinite(saved.durationSec)) {
+      state.durationSec = saved.durationSec;
+      rngDur.value = String(saved.durationSec);
+      valDur.textContent = `${saved.durationSec}s`;
+    }
+    if (typeof saved?.speed === 'number' && Number.isFinite(saved.speed)) {
+      state.speed = saved.speed;
+      rngSpeed.value = String(saved.speed);
+      valSpeed.textContent = `${saved.speed.toFixed(2)}x`;
+    }
+    if (saved?.playMode) { state.playMode = saved.playMode; selPlayMode.value = saved.playMode; }
+    if (saved?.guide) { state.guide = saved.guide; selGuide.value = saved.guide; }
+    if (saved?.layerGains && typeof saved.layerGains === 'object') {
+      state.layerGains = { ...state.layerGains, ...saved.layerGains };
+      rngGainSine.value = String(Math.round(state.layerGains.sine * 100));
+      valGainSine.textContent = `${rngGainSine.value}%`;
+      rngGainOdd.value = String(Math.round(state.layerGains.odd * 100));
+      valGainOdd.textContent = `${rngGainOdd.value}%`;
+      rngGainNoise.value = String(Math.round(state.layerGains.noise * 100));
+      valGainNoise.textContent = `${rngGainNoise.value}%`;
+    }
+    if (typeof saved?.smoothing === 'number' && Number.isFinite(saved.smoothing)) {
+      state.smoothing = Math.max(0, Math.min(1, saved.smoothing));
+      if (rngSmooth) rngSmooth.value = String(Math.round(state.smoothing * 100));
+      if (valSmooth) valSmooth.textContent = `${Math.round(state.smoothing * 100)}%`;
+    }
+  } catch { /* ignore corrupted session */ }
+}
+
 function cloneStrokes(strokes) {
   return strokes.map((s) => ({
     tool: s.tool,
@@ -122,6 +176,7 @@ function cloneStrokes(strokes) {
 function updateHistoryButtons() {
   btnUndo.disabled = undoStack.length === 0;
   btnRedo.disabled = redoStack.length === 0;
+  saveSessionDebounced();
 }
 
 function pushHistorySnapshot() {
@@ -279,7 +334,7 @@ selOpticSample?.addEventListener('change', async () => {
 });
 selTool.addEventListener('change', () => { state.tool = selTool.value; });
 selTimbre.addEventListener('change', () => { state.timbre = selTimbre.value; });
-selGuide.addEventListener('change', () => { state.guide = selGuide.value; });
+selGuide.addEventListener('change', () => { state.guide = selGuide.value; saveSessionDebounced(); });
 chkSnap.addEventListener('change', () => {
   state.snapToGuide = chkSnap.checked;
   setStatus(state.snapToGuide ? 'Snap à grade ativo' : 'Desenho livre');
@@ -287,6 +342,7 @@ chkSnap.addEventListener('change', () => {
 selPlayMode.addEventListener('change', () => {
   state.playMode = selPlayMode.value;
   state.playDir = 1;
+  saveSessionDebounced();
 });
 
 btnUndo.addEventListener('click', undo);
@@ -377,13 +433,14 @@ rngSmooth?.addEventListener('input', () => {
   state.smoothing = pct / 100;
   if (valSmooth) valSmooth.textContent = `${pct}%`;
   workletNode?.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
+  saveSessionDebounced();
 });
 
 btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.8.0-beta',
+    version: '0.9.0-rc1',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -444,11 +501,13 @@ btnClear.addEventListener('click', () => {
 rngDur.addEventListener('input', () => {
   state.durationSec = Number(rngDur.value);
   valDur.textContent = `${state.durationSec}s`;
+  saveSessionDebounced();
 });
 
 rngSpeed.addEventListener('input', () => {
   state.speed = Number(rngSpeed.value);
   valSpeed.textContent = `${state.speed.toFixed(2)}x`;
+  saveSessionDebounced();
 });
 
 rngBrushAmp.addEventListener('input', () => {
@@ -463,6 +522,7 @@ function bindLayerGain(inputEl, valEl, key) {
     state.layerGains[key] = pct / 100;
     valEl.textContent = `${pct}%`;
     workletNode?.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+    saveSessionDebounced();
   });
 }
 
@@ -515,6 +575,7 @@ btnExportWav.addEventListener('click', () => {
   setStatus('WAV exportado');
 });
 
+restoreSession();
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.8.0-beta pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.9.0-rc1 pronto.`);

@@ -17,7 +17,7 @@ function collectJs(dir, out = []) {
   return out;
 }
 
-for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets/icon.svg', 'assets/samples/optic-ref-gliss.wav', 'assets/samples/optic-ref-microtonal.wav', '.nojekyll', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
+for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets/icon.svg', 'docs/DAW-PLUGIN-SPEC.md', 'assets/samples/optic-ref-gliss.wav', 'assets/samples/optic-ref-microtonal.wav', '.nojekyll', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
   check(fs.existsSync(req), `Arquivo obrigatório ausente: ${req}`);
 }
 
@@ -36,7 +36,7 @@ for (const jsFile of collectJs('.')) {
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 check(sw.includes(`CACHE_PREFIX = '${SLUG}-'`), `sw.js sem CACHE_PREFIX '${SLUG}-'`);
-check(sw.includes(`CACHE_NAME = '${SLUG}-v8'`), `sw.js sem CACHE_NAME '${SLUG}-v3'`);
+check(sw.includes(`CACHE_NAME = '${SLUG}-v9'`), `sw.js sem CACHE_NAME '${SLUG}-v3'`);
 check(sw.includes('startsWith(CACHE_PREFIX)'), 'sw.js sem filtro por CACHE_PREFIX');
 check(!sw.includes('../'), 'sw.js não pode referenciar caminhos fora do app');
 
@@ -60,4 +60,4 @@ if (failures.length > 0) {
   console.error(`❌ GATE [${SLUG}] FALHOU:\n` + failures.map((f) => `  - ${f}`).join('\n'));
   process.exit(1);
 }
-console.log(`✅ GATE [${SLUG}] APROVADO (standalone v0.8, PWA v8, samples WAV, demos, CSP, zero innerHTML).`);
+console.log(`✅ GATE [${SLUG}] APROVADO (standalone v0.9-rc1, PWA v9, DAW spec, samples WAV, demos, CSP, zero innerHTML).`);
