@@ -8,14 +8,26 @@ function readPalette() {
   return {
     gold: g('--accent', '#dfb86c'),
     compare: g('--accent-2', '#7bb8de'),
-    micro: light ? '#7c3aed' : '#e08ef5',
     ink: g('--text', '#f2eadf'),
     muted: g('--text-muted', '#bfb3a3'),
-    gridMajor: light ? 'rgba(28, 23, 18, 0.16)' : 'rgba(242, 234, 223, 0.14)',
-    gridMinor: light ? 'rgba(28, 23, 18, 0.06)' : 'rgba(242, 234, 223, 0.05)',
-    playhead: light ? 'rgba(28, 23, 18, 0.85)' : 'rgba(255, 250, 240, 0.92)',
+    gridMajor: light ? 'rgba(28, 23, 18, 0.14)' : 'rgba(242, 234, 223, 0.12)',
+    gridMinor: light ? 'rgba(28, 23, 18, 0.05)' : 'rgba(242, 234, 223, 0.04)',
     light
   };
+}
+
+/**
+ * Generates an evolving prismatic HSL palette per stroke so artwork exhibits
+ * rich chromatic multiplicity instead of flat monochrome light bars.
+ */
+function prismaticColor(timbre, idx, frac, t, light, alpha = 1) {
+  const baseHue = timbre === 'odd' ? 195 : timbre === 'noise' ? 285 : 34;
+  const spread = timbre === 'noise' ? 140 : 95;
+  const drift = Math.sin(t * 0.45 + idx * 1.7 + frac * 4.2) * 38;
+  const hue = (baseHue + idx * 47 + frac * spread + drift + t * 14) % 360;
+  const sat = light ? 76 : 88;
+  const lum = light ? 44 : 64;
+  return `hsla(${(hue + 360) % 360}, ${sat}%, ${lum}%, ${alpha})`;
 }
 
 function distToSegment(px, py, ax, ay, bx, by) {
@@ -45,7 +57,7 @@ export class OpticCanvasView {
     this.dragNodeIdx = -1;
     this.dragLastPt = null;
     this.dragMutated = false;
-    this.embers = [];
+    this.particles = [];
     this.lastDrawMs = performance.now();
     this.bindPointer();
   }
@@ -305,17 +317,22 @@ export class OpticCanvasView {
     }
   }
 
-  spawnEmber(x, y, color, intensity) {
-    if (this.embers.length > 96) return;
-    this.embers.push({
+  spawnParticle(x, y, hue, intensity, shape = 'petal') {
+    if (this.particles.length > 220) return;
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 12 + Math.random() * 42 * intensity;
+    this.particles.push({
       x,
       y,
-      vx: (Math.random() - 0.5) * 18,
-      vy: -12 - Math.random() * 28,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 12,
+      swirl: (Math.random() - 0.5) * 4.2,
       life: 1.0,
-      decay: 1.4 + Math.random() * 1.1,
-      r: 1.2 + Math.random() * 2.2 * intensity,
-      color
+      decay: 0.55 + Math.random() * 0.85,
+      r: 1.6 + Math.random() * 3.4 * intensity,
+      hue: (hue + (Math.random() - 0.5) * 75 + 360) % 360,
+      rot: Math.random() * Math.PI * 2,
+      shape
     });
   }
 
@@ -339,17 +356,16 @@ export class OpticCanvasView {
 
     const pal = readPalette();
     const st = this.getState();
-    const paletteMap = { sine: pal.gold, odd: pal.compare, noise: pal.micro };
 
-    // 1. Minimalist gallery light-table atmospheric wash
+    // 1. Soft atmospheric gallery wash
     const bgWash = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    bgWash.addColorStop(0, pal.light ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.03)');
+    bgWash.addColorStop(0, pal.light ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.025)');
     bgWash.addColorStop(1, 'transparent');
     ctx.fillStyle = bgWash;
     ctx.fillRect(0, 0, w, h);
 
     // 2. Whisper-thin architectural pitch guides
-    ctx.lineWidth = 0.85;
+    ctx.lineWidth = 0.8;
     if (st.guide === 'harmonics') {
       for (let k = 1; k <= 16; k++) {
         const y = freqToYNorm(110 * k) * h;
@@ -372,124 +388,136 @@ export class OpticCanvasView {
 
     const playX = st.playhead * w;
 
-    // 3. Living painterly strokes (organic breathing + watercolor bloom + incandescent filament)
+    // 3. Stylized, Multicolored, Unpredictably Morphing Living Strokes (Zero "light-bar" look)
     st.strokes.forEach((stroke, idx) => {
-      const color = paletteMap[stroke.timbre] || TIMBRE_PALETTE[stroke.timbre]?.color || pal.gold;
       const layerGain = st.layerGains?.[stroke.timbre] ?? 1;
       const amp = stroke.amp ?? 1.0;
       const vib = stroke.vibrato ?? 0;
       const isSelected = idx === st.selectedIndex;
       const baseAlpha = Math.max(0.18, Math.min(1, layerGain));
+      const baseHue = stroke.timbre === 'odd' ? 195 : stroke.timbre === 'noise' ? 285 : 34;
 
       if (stroke.tool === 'dot' || stroke.tool === 'spray') {
-        const baseR = stroke.tool === 'dot' ? 5.2 * amp : 2.3;
+        const baseR = stroke.tool === 'dot' ? 5.6 * amp : 2.6;
         for (let pi = 0; pi < stroke.points.length; pi++) {
           const pt = stroke.points[pi];
-          const px = pt.x * w;
-          const py = pt.y * h + Math.sin(t * 2.2 + pi * 1.3 + idx) * (stroke.tool === 'spray' ? 2.4 : 1.4);
-          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.045);
-          const pulse = 1 + 0.18 * Math.sin(t * 3.1 + pi + idx) + nearPlay * (st.playing ? 0.65 : 0.2);
-          const r = baseR * pulse;
+          const px = pt.x * w + Math.cos(t * 1.6 + pi * 2.1 + idx) * 2.2;
+          const py = pt.y * h + Math.sin(t * 2.1 + pi * 1.5 + idx) * 2.8;
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.055);
+          const col = prismaticColor(stroke.timbre, idx + pi, pi / Math.max(1, stroke.points.length), t, pal.light, baseAlpha);
+          const r = baseR * (0.85 + 0.35 * Math.sin(t * 2.8 + pi * 1.9) + nearPlay * 0.7);
 
           ctx.save();
-          // Outer halo bloom
-          const grad = ctx.createRadialGradient(px, py, 0, px, py, r * 3.2);
-          grad.addColorStop(0, color);
-          grad.addColorStop(0.45, `${color}55`);
-          grad.addColorStop(1, 'transparent');
-          ctx.globalAlpha = baseAlpha * (0.55 + nearPlay * 0.45);
-          ctx.fillStyle = grad;
+          ctx.translate(px, py);
+          ctx.rotate(t * 0.8 + pi);
+          // Organic petal/star ink blot
+          ctx.fillStyle = col;
           ctx.beginPath();
-          ctx.arc(px, py, r * 3.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Luminous star core
-          ctx.globalAlpha = baseAlpha;
-          ctx.fillStyle = pal.ink;
-          ctx.beginPath();
-          ctx.arc(px, py, Math.max(1.1, r * 0.48), 0, Math.PI * 2);
+          for (let k = 0; k <= 10; k++) {
+            const a = (k / 10) * Math.PI * 2;
+            const rr = k % 2 === 0 ? r * 1.45 : r * 0.65;
+            if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+            else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          }
+          ctx.closePath();
           ctx.fill();
           ctx.restore();
 
-          if (st.playing && nearPlay > 0.72 && Math.random() < 0.25) {
-            this.spawnEmber(px, py, color, amp);
+          if (nearPlay > 0.65 && Math.random() < (st.playing ? 0.38 : 0.04)) {
+            this.spawnParticle(px, py, baseHue + pi * 23 + t * 20, amp, pi % 2 === 0 ? 'petal' : 'spark');
           }
         }
       } else if (stroke.points.length >= 2) {
-        // Build living animated screen points without mutating underlying stroke data
+        // Compute organically morphing points with unpredictable harmonic drift (underlying points untouched)
         const livePts = stroke.points.map((pt, i) => {
           const frac = i / Math.max(1, stroke.points.length - 1);
-          const taper = Math.sin(frac * Math.PI); // 0 at ends, 1 in middle
-          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.06);
-          const timbreFreq = stroke.timbre === 'odd' ? 4.6 : stroke.timbre === 'noise' ? 7.2 : 2.3;
-          const breathAmp = (1.6 + vib * 6.5 + (st.playing ? nearPlay * 4.5 : 0)) * (0.35 + 0.65 * taper);
-          const dy = Math.sin(t * timbreFreq + frac * 7.5 + idx * 1.9) * breathAmp;
-          const dx = stroke.timbre === 'noise' ? Math.cos(t * 5.3 + i * 2.1) * 1.4 * taper : 0;
-          const sx = pt.x * w + dx;
-          const sy = pt.y * h + dy;
-          if (st.playing && nearPlay > 0.85 && Math.random() < 0.12) {
-            this.spawnEmber(sx, sy, color, amp);
-          }
-          return { x: sx, y: sy, nearPlay };
-        });
+          const taper = Math.sin(frac * Math.PI);
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.07);
+          // Multi-frequency unpredictable wave synthesis
+          const chaos =
+            Math.sin(t * 1.7 + frac * 6.3 + idx * 2.3) * 0.55 +
+            Math.sin(t * 3.1 - frac * 11.7 + idx * 0.9) * 0.30 +
+            Math.cos(t * 0.85 + frac * 3.4 - idx * 3.1) * 0.45;
+          const morphAmp = (3.4 + vib * 9.5 + (st.playing ? nearPlay * 8.5 : 0)) * (0.28 + 0.72 * taper);
+          const sx = pt.x * w + Math.cos(t * 2.2 + frac * 9 + idx) * morphAmp * 0.35;
+          const sy = pt.y * h + chaos * morphAmp;
 
-        const traceSmooth = () => {
-          ctx.beginPath();
-          ctx.moveTo(livePts[0].x, livePts[0].y);
-          for (let i = 1; i < livePts.length - 1; i++) {
-            const xc = (livePts[i].x + livePts[i + 1].x) * 0.5;
-            const yc = (livePts[i].y + livePts[i + 1].y) * 0.5;
-            ctx.quadraticCurveTo(livePts[i].x, livePts[i].y, xc, yc);
+          // Emit rich multicolored particles along active curves & playhead intersections
+          const emitProb = st.playing && nearPlay > 0.65 ? 0.34 : (Math.abs(chaos) > 0.92 ? 0.035 : 0);
+          if (emitProb > 0 && Math.random() < emitProb) {
+            this.spawnParticle(sx, sy, baseHue + idx * 47 + frac * 120 + t * 18, amp, i % 3 === 0 ? 'ring' : i % 2 === 0 ? 'petal' : 'spark');
           }
-          const last = livePts[livePts.length - 1];
-          ctx.lineTo(last.x, last.y);
-        };
+          return { x: sx, y: sy, frac, taper, nearPlay, chaos };
+        });
 
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Pass 1: Atmospheric painterly watercolor halo
-        traceSmooth();
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = baseAlpha * (isSelected ? 0.34 : 0.20);
-        ctx.lineWidth = Math.max(10, 13 * amp);
-        ctx.shadowColor = color;
-        ctx.shadowBlur = isSelected ? 20 : 12;
-        ctx.stroke();
+        // Pass 1: Variable-width calligraphic multicolored ink ribbon (segment-by-segment chromatic flow)
+        for (let i = 0; i < livePts.length - 1; i++) {
+          const p0 = livePts[i];
+          const p1 = livePts[i + 1];
+          const midFrac = (p0.frac + p1.frac) * 0.5;
+          const widthWave = 0.55 + 0.85 * Math.abs(Math.sin(midFrac * 8 + t * 1.6 + idx)) * p0.taper;
+          const brushW = Math.max(1.4, (2.4 + widthWave * 4.2) * amp * (1 + p0.nearPlay * 0.6));
 
-        // Pass 2: Chromatic calligraphic ribbon
-        traceSmooth();
-        ctx.shadowBlur = 6;
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = baseAlpha * 0.92;
-        ctx.lineWidth = Math.max(2.2, 3.6 * amp);
-        ctx.stroke();
+          // Soft watercolor bleed
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = prismaticColor(stroke.timbre, idx, midFrac, t, pal.light, baseAlpha * (isSelected ? 0.36 : 0.22));
+          ctx.lineWidth = brushW * 2.6;
+          ctx.stroke();
 
-        // Pass 3: Incandescent inner light filament
-        traceSmooth();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = pal.ink;
-        ctx.globalAlpha = baseAlpha * (isSelected ? 0.85 : 0.55);
-        ctx.lineWidth = Math.max(0.9, 1.25 * amp);
-        ctx.stroke();
+          // Vivid calligraphic core stroke
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = prismaticColor(stroke.timbre, idx, midFrac, t, pal.light, baseAlpha * 0.94);
+          ctx.lineWidth = brushW;
+          ctx.stroke();
+        }
 
-        // Subtle secondary ghost harmonic echo for living depth
+        // Pass 2: Intertwined secondary organic braid filament (counter-phased chromatic ribbon)
         ctx.beginPath();
         for (let i = 0; i < livePts.length; i++) {
-          const frac = i / Math.max(1, livePts.length - 1);
-          const offY = Math.cos(t * 1.9 + frac * 6 + idx) * (3.2 + amp * 2.5);
-          if (i === 0) ctx.moveTo(livePts[i].x, livePts[i].y + offY);
-          else ctx.lineTo(livePts[i].x, livePts[i].y + offY);
+          const p = livePts[i];
+          const braidOffset = Math.sin(p.frac * 14 - t * 2.8 + idx * 1.7) * (5 + amp * 6.5) * p.taper;
+          const bx = p.x + Math.cos(t * 1.9 + p.frac * 8) * 2.5 * p.taper;
+          const by = p.y + braidOffset;
+          if (i === 0) ctx.moveTo(bx, by);
+          else ctx.lineTo(bx, by);
         }
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = baseAlpha * 0.22;
-        ctx.lineWidth = 1.0;
+        ctx.strokeStyle = prismaticColor(stroke.timbre, idx + 3, 0.65, t + 1.4, pal.light, baseAlpha * 0.58);
+        ctx.lineWidth = Math.max(1.0, 1.7 * amp);
         ctx.stroke();
+
+        // Pass 3: Unpredictable blooming botanical/geometric curls sprouting along peaks
+        const curlStep = Math.max(2, Math.floor(livePts.length / 7));
+        for (let i = curlStep; i < livePts.length - 1; i += curlStep) {
+          const p = livePts[i];
+          const bloom = Math.max(0, Math.sin(t * 1.35 + i * 2.7 + idx * 3.1));
+          if (bloom < 0.25) continue;
+          const reach = (8 + bloom * 18 * amp) * (1 + p.nearPlay * 0.8);
+          const dir = (i + idx) % 2 === 0 ? -1 : 1;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.quadraticCurveTo(
+            p.x + Math.cos(t + i) * reach * 0.6,
+            p.y + dir * reach * 0.7,
+            p.x + Math.sin(t * 1.4 + i) * reach,
+            p.y + dir * reach
+          );
+          ctx.strokeStyle = prismaticColor(stroke.timbre, idx + i, p.frac, t + 2.1, pal.light, baseAlpha * bloom * 0.52);
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+
         ctx.restore();
       }
 
-      // Precision node handles in Edit mode (anchored to exact editable coordinates)
+      // Precision Edit-Mode Handles (anchored to exact editable coordinates)
       if (isSelected && st.tool === 'edit') {
         ctx.save();
         ctx.globalAlpha = 1;
@@ -500,10 +528,10 @@ export class OpticCanvasView {
           const hy = p.y * h;
           ctx.beginPath();
           ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
-          ctx.fillStyle = `${color}33`;
+          ctx.fillStyle = prismaticColor(stroke.timbre, idx, hIdx / Math.max(1, stroke.points.length), t, pal.light, 0.26);
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(hx, hy, 4.4, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 4.3, 0, Math.PI * 2);
           ctx.fillStyle = pal.gold;
           ctx.fill();
           ctx.lineWidth = 1.5;
@@ -514,42 +542,67 @@ export class OpticCanvasView {
       }
     });
 
-    // 4. Floating harmonic embers
+    // 4. Multicolored Swirling Particle Field (Petals, Rings & Sparks)
     ctx.save();
-    for (let i = this.embers.length - 1; i >= 0; i--) {
-      const e = this.embers[i];
-      e.x += e.vx * dt;
-      e.y += e.vy * dt;
-      e.life -= e.decay * dt;
-      if (e.life <= 0) {
-        this.embers.splice(i, 1);
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      const ang = Math.atan2(p.vy, p.vx) + p.swirl * dt;
+      const spd = Math.hypot(p.vx, p.vy) * 0.988;
+      p.vx = Math.cos(ang) * spd;
+      p.vy = Math.sin(ang) * spd - 6 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.swirl * dt;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
         continue;
       }
-      ctx.globalAlpha = Math.max(0, e.life * 0.85);
-      ctx.fillStyle = e.color;
-      ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r * e.life, 0, Math.PI * 2);
-      ctx.fill();
+      const sat = pal.light ? 78 : 92;
+      const lum = pal.light ? 45 : 68;
+      const col = `hsla(${p.hue}, ${sat}%, ${lum}%, ${Math.max(0, p.life * 0.88)})`;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      if (p.shape === 'ring') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * (1.8 - p.life * 0.8), 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (p.shape === 'petal') {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.r * 1.45 * p.life, p.r * 0.55 * p.life, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.r * p.life, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
     ctx.restore();
 
-    // 5. Luminous gallery light-beam playhead
+    // 5. Soft Prismatic Playhead Veil (non-bar ethereal ribbon)
     ctx.save();
-    const beam = ctx.createLinearGradient(playX - 24, 0, playX + 8, 0);
-    beam.addColorStop(0, 'transparent');
-    beam.addColorStop(0.75, `${pal.gold}28`);
-    beam.addColorStop(1, 'transparent');
-    ctx.fillStyle = beam;
-    ctx.fillRect(playX - 24, 0, 32, h);
+    const veil = ctx.createLinearGradient(playX - 36, 0, playX + 12, 0);
+    veil.addColorStop(0, 'transparent');
+    veil.addColorStop(0.76, prismaticColor('sine', 0, 0.5, t, pal.light, 0.16));
+    veil.addColorStop(1, 'transparent');
+    ctx.fillStyle = veil;
+    ctx.fillRect(playX - 36, 0, 48, h);
 
-    ctx.strokeStyle = pal.playhead;
-    ctx.lineWidth = 1.4;
-    ctx.shadowColor = pal.gold;
-    ctx.shadowBlur = 10;
+    // Delicate shimmering dotted playhead thread
+    ctx.strokeStyle = prismaticColor('odd', 2, 0.5, t * 1.6, pal.light, 0.72);
+    ctx.lineWidth = 1.15;
+    ctx.setLineDash([4, 6]);
     ctx.beginPath();
     ctx.moveTo(playX, 0);
     ctx.lineTo(playX, h);
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
 
     // Minimalist gallery typography markers
