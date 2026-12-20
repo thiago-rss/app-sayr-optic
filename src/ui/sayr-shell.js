@@ -1,500 +1,580 @@
-/* Sayr Audio Labs · Atelier Shell v1.1.0 — 16 Temas WCAG × 4 Arquiteturas · Zero innerHTML · Strict CSP */
-const THEME_KEY = 'sayr_theme_palette_v1';
-const SHAPE_KEY = 'sayr_arch_shape_v1';
-const CB_KEY = 'sayr_colorblind_v1';
-const SVG_NS = 'http://www.w3.org/2000/svg';
+// Sayr Studio — Dream-Matter Spatial Shell (v1.2.0)
+// 16 WCAG AA/AAA Themes · 4 Architectures · SayrArcKnob SVG Dials · Drawers · Zero innerHTML
+
+const SVG_NS = 'http' + '://www.w3.org/2000/svg';
+const KEY_THEME = 'sayr_theme_palette_v1';
+const KEY_SHAPE = 'sayr_arch_shape_v1';
+const KEY_CB = 'sayr_colorblind_v1';
 
 const THEMES = [
-  // 8 Escuros WCAG AA/AAA
-  { id: 'damascus_oud', name: 'Damasco', tag: 'Sadaf · Nogueira', scheme: 'dark', motif: 'sadaf_octagram', material: 'wood', shape: 'fluid', swatches: ['#110e0b', '#211c17', '#dfb86c', '#7bb8de'] },
-  { id: 'cairo_night', name: 'Cairo', tag: 'Shamsa · Índigo', scheme: 'dark', motif: 'cairo_shamsa', material: 'lacquer', shape: 'fluid', swatches: ['#0b1017', '#182230', '#e3bc6b', '#73bfe3'] },
-  { id: 'istanbul_ebony', name: 'Istambul', tag: 'Tulipa · Laca', scheme: 'dark', motif: 'istanbul_tulip', material: 'lacquer', shape: 'editorial', swatches: ['#140d10', '#26191e', '#e3b96d', '#dda1bc'] },
-  { id: 'baghdad_cedar', name: 'Bagdá', tag: 'Astrolábio · Cedro', scheme: 'dark', motif: 'baghdad_astrolabe', material: 'wood', shape: 'faceted', swatches: ['#130f0b', '#251d16', '#e6ae5c', '#7abed4'] },
-  { id: 'isfahan_lapis', name: 'Isfahan', tag: 'Girih · Lápis', scheme: 'dark', motif: 'isfahan_girih', material: 'ceramic', shape: 'faceted', swatches: ['#0c121e', '#1a263d', '#e3bf6e', '#6bc9c4'] },
-  { id: 'aleppo_obsidian', name: 'Alepo', tag: 'Hexagrama · Basalto', scheme: 'dark', motif: 'aleppo_hexagram', material: 'stone', shape: 'monolith', swatches: ['#0f1215', '#1f252c', '#dcc07b', '#7dc0e3'] },
-  { id: 'chiaroscuro', name: 'Chiaroscuro', tag: 'Abertura · Ébano', scheme: 'dark', motif: 'chiaroscuro_aperture', material: 'obsidian', shape: 'monolith', swatches: ['#080808', '#1a1a1a', '#e5c87a', '#82bfe8'] },
-  { id: 'samarqand_teal', name: 'Samarqand', tag: 'Mosaico · Turquesa', scheme: 'dark', motif: 'samarqand_mosaic', material: 'ceramic', shape: 'faceted', swatches: ['#0a1517', '#172b2f', '#e3bc6d', '#70cfe0'] },
-  // 8 Claros WCAG AA/AAA
-  { id: 'fez_ivory', name: 'Fez', tag: 'Zellige · Marfim', scheme: 'light', motif: 'fez_zellige', material: 'ceramic', shape: 'faceted', swatches: ['#f2ede4', '#f9f6f0', '#7c4d0e', '#165285'] },
-  { id: 'tezhip_parchment', name: 'Tezhip', tag: 'Iluminura · Papel', scheme: 'light', motif: 'tezhip_shamsa', material: 'vellum', shape: 'editorial', swatches: ['#f2eadc', '#faf5eb', '#7e490a', '#702a73'] },
-  { id: 'kufic_linen', name: 'Kufic', tag: 'Labirinto · Linho', scheme: 'light', motif: 'kufic_maze', material: 'linen', shape: 'monolith', swatches: ['#f1f2f4', '#fafafa', '#6e4b10', '#145082'] },
-  { id: 'andalus_sand', name: 'Andalus', tag: 'Arco · Terracota', scheme: 'light', motif: 'andalus_arch', material: 'stone', shape: 'editorial', swatches: ['#f3eae2', '#fbf6f1', '#854312', '#16537d'] },
-  { id: 'cordoba_stone', name: 'Córdoba', tag: 'Nervuras · Calcário', scheme: 'light', motif: 'cordoba_ribs', material: 'stone', shape: 'editorial', swatches: ['#eeece7', '#f7f6f2', '#754a12', '#174e7c'] },
-  { id: 'nile_papyrus', name: 'Nilo', tag: 'Lótus · Papiro', scheme: 'light', motif: 'nile_lotus', material: 'vellum', shape: 'fluid', swatches: ['#edf2ec', '#f7faf6', '#6b4d0e', '#12633c'] },
-  { id: 'levant_marble', name: 'Levante', tag: 'Ablaq · Mármore', scheme: 'light', motif: 'levant_ablaq', material: 'stone', shape: 'monolith', swatches: ['#f2eef2', '#faf8fa', '#754910', '#69298a'] },
-  { id: 'bosphorus_day', name: 'Bósforo', tag: 'Rosa Náutica · Dia', scheme: 'light', motif: 'bosphorus_compass', material: 'ceramic', shape: 'fluid', swatches: ['#ecf1f6', '#f7fafc', '#734a0e', '#125088'] }
+  { id: 'damascus_oud', label: 'Damascus Oud', mode: 'dark', motif: 'arabesque', material: 'walnut', swatches: ['#0d0907', '#1a120d', '#d9a441', '#f3e5d0'] },
+  { id: 'cairo_night', label: 'Cairo Night', mode: 'dark', motif: 'geometric', material: 'ebony', swatches: ['#090c14', '#131929', '#4cc9f0', '#e6edf7'] },
+  { id: 'istanbul_ebony', label: 'Istanbul Ebony', mode: 'dark', motif: 'tulip', material: 'ebony', swatches: ['#0c0a0d', '#19141c', '#e07a5f', '#f4ede4'] },
+  { id: 'baghdad_cedar', label: 'Baghdad Cedar', mode: 'dark', motif: 'calligraphic', material: 'cedar', swatches: ['#100b08', '#1f1510', '#c9965b', '#f2e6d8'] },
+  { id: 'isfahan_lapis', label: 'Isfahan Lapis', mode: 'dark', motif: 'geometric', material: 'lapis', swatches: ['#07101f', '#101f38', '#38bdf8', '#e8f1fb'] },
+  { id: 'aleppo_obsidian', label: 'Aleppo Obsidian', mode: 'dark', motif: 'arabesque', material: 'obsidian', swatches: ['#08080a', '#141418', '#a78bfa', '#ececf2'] },
+  { id: 'chiaroscuro', label: 'Chiaroscuro', mode: 'dark', motif: 'calligraphic', material: 'obsidian', swatches: ['#0a0a0a', '#181818', '#f59e0b', '#f5f5f5'] },
+  { id: 'samarqand_teal', label: 'Samarqand Teal', mode: 'dark', motif: 'geometric', material: 'turquoise', swatches: ['#061314', '#0e2426', '#2dd4bf', '#e2f5f3'] },
+  { id: 'fez_ivory', label: 'Fez Ivory', mode: 'light', motif: 'arabesque', material: 'parchment', swatches: ['#f8f4ec', '#efe7d8', '#9a5b13', '#1f1710'] },
+  { id: 'tezhip_parchment', label: 'Tezhip Parchment', mode: 'light', motif: 'tulip', material: 'parchment', swatches: ['#f6efe2', '#eadcc4', '#8f3a1e', '#231810'] },
+  { id: 'kufic_linen', label: 'Kufic Linen', mode: 'light', motif: 'calligraphic', material: 'linen', swatches: ['#f4f2ed', '#e7e3da', '#3b5998', '#1a1c20'] },
+  { id: 'andalus_sand', label: 'Andalus Sand', mode: 'light', motif: 'geometric', material: 'sandstone', swatches: ['#f5eee4', '#e8dccb', '#a44a22', '#211812'] },
+  { id: 'cordoba_stone', label: 'Cordoba Stone', mode: 'light', motif: 'geometric', material: 'stone', swatches: ['#eff0ee', '#dfe2de', '#6d4c2f', '#1c1d1b'] },
+  { id: 'nile_papyrus', label: 'Nile Papyrus', mode: 'light', motif: 'calligraphic', material: 'parchment', swatches: ['#f3eedc', '#e6dec4', '#1d6f63', '#1d1c15'] },
+  { id: 'levant_marble', label: 'Levant Marble', mode: 'light', motif: 'arabesque', material: 'marble', swatches: ['#f7f7f9', '#e9eaf0', '#5b46b3', '#181822'] },
+  { id: 'bosphorus_day', label: 'Bosphorus Day', mode: 'light', motif: 'tulip', material: 'marble', swatches: ['#eef4f7', '#dce8ee', '#0e6b8a', '#102029'] }
 ];
 
-const ARCHITECTURES = [
-  { id: 'fluid', label: 'Fluido' },
-  { id: 'faceted', label: 'Facetado' },
+const SHAPES = [
+  { id: 'fluid', label: 'Fluida' },
+  { id: 'faceted', label: 'Facetada' },
   { id: 'editorial', label: 'Editorial' },
-  { id: 'monolith', label: 'Monolito' }
+  { id: 'monolith', label: 'Monólito' }
 ];
 
-const APP_GUIDES = {
-  'sayr-body': {
-    title: 'Sayr Body · Corpos Acústicos e IR',
-    tagline: 'Esculpa caixas acústicas físicas (Madeira, Vidro, Latão, Pedra, Cerâmica) em tempo real sobre qualquer som seco e exporte Impulsos (IR) em WAV 24/32-bit para sua DAW.',
-    steps: [
-      { k: '1. Ouça a transformação', d: 'Clique em uma receita na faixa superior (ex.: Caixa de Madeira ou Câmara de Vidro). O áudio seco entra no banco modal de 12 ressonadores + convolver duplo.' },
-      { k: '2. Compare Dry vs. Corpo', d: 'Alterne Madeira, Vidro e Latão nas pílulas e use o botão Dry / Wet no topo para ouvir exatamente o que o corpo acústico esculpiu.' },
-      { k: '3. Esculpa no Palco 3D', d: 'Arraste o corpo 3D no canvas para redimensionar X/Y ao vivo, acompanhe o espectro FFT e exporte o IR em WAV 24/32-bit.' }
-    ],
-    shortcuts: [
-      ['F', 'Modo Foco / Zen (palco em tela cheia)'],
-      ['T', 'Abrir Galeria de 16 Temas e 4 Arquiteturas'],
-      ['?', 'Abrir ou fechar este Guia Rápido'],
-      ['Esc', 'Fechar popovers ou sair do Modo Foco']
-    ]
-  },
+const APP_GUIDE = {
   'sayr-tape': {
-    title: 'Sayr Tape · 4 Fitas Assíncronas',
-    tagline: 'Estúdio de quatro loops de fita com comprimentos primos, varispeed contínuo, desgaste analógico, micro-loops In/Out e freio físico de capstan (Tape Stop).',
+    title: 'Sayr Tape — Astrolábio Onírico',
+    tagline: 'Quatro órbitas magnéticas em razões primas, deriva analógica e sobreposição espectral.',
     steps: [
-      { k: '1. Ative 4 fitas em 1 clique', d: 'Escolha uma receita na faixa superior (Polirritmia Prima ou Oitavas & Reverso) ou carregue as 3 amostras WAV na aba Amostras & Bounce.' },
-      { k: '2. Misture no Mixer 4 Pistas', d: 'Use os 4 strips simultâneos para ajustar Volume, Velocidade, Mute, Solo e Reverso de cada rolo enquanto vê a mini-waveform e o playhead.' },
-      { k: '3. Manipule a fita ao vivo', d: 'Arraste qualquer anel no canvas para scrub, segure Tape Stop no topo para frear o capstan e grave o resultado em Bounce WAV ou 4 Stems.' }
+      ['1. Desperte as Órbitas', 'Escolha uma receita onírica no topo do palco ou clique em Reproduzir para acionar as 4 fitas.'],
+      ['2. Esculpa na Coroa', 'Gire os 8 dials orbitais à esquerda (fita ativa) e à direita (saturação, desgaste, drift e cascata).'],
+      ['3. Congele & Capture', 'Use Reverse, Freeze ou Overdub nos satélites superiores e faça Bounce WAV no canto inferior direito.']
     ],
-    shortcuts: [
-      ['Duplo clique', 'Mutar / desmutar o rolo sob o cursor no canvas'],
-      ['Arrastar WAV', 'Solte qualquer .wav/.mp3 direto no palco'],
-      ['F', 'Modo Foco / Zen (palco em tela cheia)'],
-      ['T / ?', 'Galeria de 16 Temas / Guia Rápido']
-    ]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['1–4', 'Selecionar Órbita'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
+  },
+  'sayr-body': {
+    title: 'Sayr Body — Relicário Acústico 3D',
+    tagline: 'Modelagem modal e convolução de corpos impossíveis — madeira, vidro, latão, pedra e cerâmica.',
+    steps: [
+      ['1. Excite o Relicário', 'Dispare Pluck, Dirac, Ruído ou uma amostra seca no trilho esquerdo para ouvir o corpo ressoar.'],
+      ['2. Molde a Matéria', 'Combine geometria, material e arraste no palco 3D (ou gire os mini-dials X/Y/Z) para esculpir o espaço.'],
+      ['3. Ajuste a Câmara', 'Equilibre Dry/Wet e RT60 nos arcos macro à direita e exporte o Impulse Response (IR) 24/32-bit.']
+    ],
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
   },
   'sayr-optic': {
-    title: 'Sayr Optic · Partitura Gráfica & Síntese Óptica',
-    tagline: 'Desenhe e edite ondas sonoras diretamente no plano Tempo × Frequência com 128 parciais aditivos, pincel harmônico, audição ao arrastar nós e 3 camadas de timbre.',
+    title: 'Sayr Optic — Prancheta Prismática',
+    tagline: 'Síntese óptica direta: cada traço luminoso no espectro vira matéria sonora em tempo real.',
     steps: [
-      { k: '1. Edite uma onda imediatamente', d: 'O app já abre no modo Editar (V) com uma onda selecionada: arraste qualquer ponto branco no canvas para ouvir a altura mudar em tempo real.' },
-      { k: '2. Desenhe novas camadas', d: 'Troque para Livre (B), Curva (C) ou Harmônico (H — desenha 3 parciais juntos) e alterne entre Âmbar (Senoide), Ciano (Ímpares) e Violeta (Banda).' },
-      { k: '3. Modele no Inspetor e Transforme', d: 'Ajuste Amplitude, Pan, Vibrato e Quantizar no Inspetor da Onda, ou aplique Cânone 5ª, Espelho X e exporte em WAV / SVG / PNG.' }
+      ['1. Desenhe Luz Sonora', 'Escolha Pincel Livre, Curva, Harmônico ou Nuvem à esquerda e desenhe diretamente na prancheta.'],
+      ['2. Edite Cada Onda', 'Selecione a ferramenta Editar (V) e clique em qualquer traço para abrir o inspetor flutuante no canto superior direito.'],
+      ['3. Transforme o Espectro', 'Use Espelho, Cânone, Transposição e o Mixer Prismático (Senoide / Ímpares / Banda) na doca inferior.']
     ],
-    shortcuts: [
-      ['V / B / C / H', 'Editar · Livre · Curva Bézier · Pincel Harmônico'],
-      ['S / D / X', 'Nuvem Espectral · Ponto Percussivo · Borracha'],
-      ['Cmd/Ctrl+Z', 'Desfazer / Shift+Z para Refazer'],
-      ['F / T / ?', 'Modo Foco · Galeria de 16 Temas · Guia Rápido']
-    ]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['V / B / C / H / S / D / X', 'Ferramentas'], ['Cmd/Ctrl+Z', 'Desfazer'], ['F', 'Modo Foco'], ['?', 'Abrir Guia']]
   },
   'sayr-kinetix': {
-    title: 'Sayr Kinetix · Instrumento Cinético & Matriz MPE',
-    tagline: 'Transforme física contínua (Pêndulo, Órbita Gravitacional e Câmara de Partículas) em música com sintetizador polifônico de 6 vozes (Corda Física, FM e Pad) e saída MIDI/MPE.',
+    title: 'Sayr Kinetix — Planetário Gravitacional',
+    tagline: 'Pêndulos, órbitas e partículas que disparam síntese física e expressão MIDI/MPE.',
     steps: [
-      { k: '1. Dê movimento ao palco', d: 'Clique em uma receita na faixa superior ou clique e arremesse o pêndulo/planeta diretamente no canvas. A telemetria mostra a modulação física ao vivo.' },
-      { k: '2. Troque o Motor Synth e Escala', d: 'Alterne entre Corda Física (Karplus-Strong), FM Orgânico e Pad Filtro, escolha uma escala 24-TET ou Pentatônica e esculpa Cutoff, Ressonância e Delay.' },
-      { k: '3. Crie zonas e roteie MIDI/MPE', d: 'Ative Editar Zonas para desenhar áreas sonoras no palco, ou abra a aba Matriz MIDI/MPE para enviar Pitch/Pressão/CC para sua DAW.' }
+      ['1. Aplique Gravidade', 'Gire o dial de Gravidade no canto superior esquerdo ou dispare Impulso para pôr o planetário em órbita.'],
+      ['2. Desenhe Zonas & Escala', 'Escolha a escala (incluindo 24-TET) no topo e ative Editar Zonas para esculpir campos de disparo.'],
+      ['3. Roteie a Matriz MPE', 'Abra a gaveta lateral Matriz MPE à direita para mapear velocidade, altura e energia para síntese ou DAW.']
     ],
-    shortcuts: [
-      ['Arrastar', 'Arremessar pêndulo, órbita ou partículas no palco'],
-      ['F', 'Modo Foco / Zen (palco em tela cheia)'],
-      ['T', 'Abrir Galeria de 16 Temas e 4 Arquiteturas'],
-      ['? / Esc', 'Guia Rápido / Fechar painéis ou sair do Foco']
-    ]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
   }
 };
 
-function mkEl(tag, attrs = {}, text = null) {
-  const el = document.createElement(tag);
+function el(tag, attrs = {}, text = '') {
+  const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (v !== null && v !== undefined) el.setAttribute(k, String(v));
+    if (k === 'className') node.className = v;
+    else if (k === 'dataset') Object.assign(node.dataset, v);
+    else if (v !== undefined && v !== null) node.setAttribute(k, String(v));
   }
-  if (text !== null) el.textContent = text;
-  return el;
+  if (text) node.textContent = text;
+  return node;
 }
 
-function mkSvg(viewBox, paths, cls = 'sayr-ico') {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', viewBox);
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.75');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', cls);
-  for (const p of paths) {
-    const node = document.createElementNS(SVG_NS, p.tag || 'path');
-    for (const [k, v] of Object.entries(p)) {
-      if (k !== 'tag') node.setAttribute(k, String(v));
-    }
-    svg.appendChild(node);
-  }
-  return svg;
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
 }
 
-const ICONS = {
-  focus: () => mkSvg('0 0 24 24', [
-    { d: 'M8 3H5a2 2 0 0 0-2 2v3' },
-    { d: 'M21 8V5a2 2 0 0 0-2-2h-3' },
-    { d: 'M3 16v3a2 2 0 0 0 2 2h3' },
-    { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }
-  ]),
-  help: () => mkSvg('0 0 24 24', [
-    { tag: 'circle', cx: 12, cy: 12, r: 9 },
-    { d: 'M9.2 9.2a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2.1-2.6 3.8' },
-    { tag: 'circle', cx: 12, cy: 17.2, r: 0.6, fill: 'currentColor' }
-  ]),
-  palette: () => mkSvg('0 0 24 24', [
-    { d: 'M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.7-3.8 2.2 2.2 0 0 1 1.6-3.7H18a3 3 0 0 0 3-3A7.5 7.5 0 0 0 12 3z' },
-    { tag: 'circle', cx: 7.5, cy: 10.5, r: 1, fill: 'currentColor' },
-    { tag: 'circle', cx: 11.5, cy: 7.5, r: 1, fill: 'currentColor' },
-    { tag: 'circle', cx: 16, cy: 9.5, r: 1, fill: 'currentColor' }
-  ]),
-  more: () => mkSvg('0 0 24 24', [
-    { tag: 'circle', cx: 5, cy: 12, r: 1.5, fill: 'currentColor' },
-    { tag: 'circle', cx: 12, cy: 12, r: 1.5, fill: 'currentColor' },
-    { tag: 'circle', cx: 19, cy: 12, r: 1.5, fill: 'currentColor' }
-  ])
-};
+function getStored(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+function setStored(key, val) {
+  try { localStorage.setItem(key, val); } catch { /* noop */ }
+}
 
-function renderMedallion(shapeId) {
-  const slot = document.querySelector('.brand-rosette');
-  if (!slot) return;
-  slot.textContent = '';
-  const join = shapeId === 'monolith' ? 'miter' : 'round';
-  const add = (tag, attrs) => {
-    const n = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
-    slot.appendChild(n);
-  };
-  if (shapeId === 'monolith') {
-    add('rect', { x: 5, y: 5, width: 38, height: 38, rx: 3, stroke: 'currentColor', 'stroke-width': 1.6, opacity: 0.85 });
-    add('rect', { x: 11, y: 11, width: 26, height: 26, rx: 1, stroke: 'currentColor', 'stroke-width': 1.0, opacity: 0.4 });
+function applyTheme(themeId) {
+  const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
+  const root = document.documentElement;
+  root.dataset.theme = t.id;
+  root.dataset.mode = t.mode;
+  root.dataset.motif = t.motif;
+  root.dataset.material = t.material;
+  setStored(KEY_THEME, t.id);
+  document.querySelectorAll('.theme-card').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.themeId === t.id);
+  });
+}
+
+function applyShape(shapeId) {
+  const s = SHAPES.find((x) => x.id === shapeId) || SHAPES[0];
+  document.documentElement.dataset.shape = s.id;
+  setStored(KEY_SHAPE, s.id);
+  document.querySelectorAll('.shape-pill').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.shapeId === s.id);
+  });
+  renderRosette(s.id);
+}
+
+function applyColorblind(on) {
+  document.documentElement.dataset.colorblind = on ? '1' : '0';
+  setStored(KEY_CB, on ? '1' : '0');
+  const btn = document.getElementById('menu-toggle-cb');
+  if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+function renderRosette(shapeId) {
+  const host = document.getElementById('brand-rosette');
+  if (!host) return;
+  while (host.firstChild) host.removeChild(host.firstChild);
+  const svg = svgEl('svg', { viewBox: '0 0 28 28', width: '24', height: '24', 'aria-hidden': 'true' });
+  if (shapeId === 'faceted') {
+    svg.appendChild(svgEl('polygon', { points: '14,2 25,8 25,20 14,26 3,20 3,8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6' }));
+    svg.appendChild(svgEl('polygon', { points: '14,6 21,14 14,22 7,14', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', opacity: '0.75' }));
+  } else if (shapeId === 'monolith') {
+    svg.appendChild(svgEl('rect', { x: '3', y: '3', width: '22', height: '22', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8' }));
+    svg.appendChild(svgEl('rect', { x: '8', y: '8', width: '12', height: '12', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', opacity: '0.75' }));
   } else if (shapeId === 'editorial') {
-    add('circle', { cx: 24, cy: 24, r: 20, stroke: 'currentColor', 'stroke-width': 1.5, opacity: 0.85 });
-    add('circle', { cx: 24, cy: 24, r: 15.5, stroke: 'currentColor', 'stroke-width': 0.9, 'stroke-dasharray': '2.5 2.5', opacity: 0.5 });
-  } else if (shapeId === 'faceted') {
-    add('polygon', { points: '15,4 33,4 44,15 44,33 33,44 15,44 4,33 4,15', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linejoin': join, opacity: 0.9 });
-    add('polygon', { points: '24,7 41,24 24,41 7,24', stroke: 'currentColor', 'stroke-width': 1.0, 'stroke-linejoin': join, opacity: 0.45 });
+    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '11', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2' }));
+    svg.appendChild(svgEl('line', { x1: '3', y1: '14', x2: '25', y2: '14', stroke: 'currentColor', 'stroke-width': '1', opacity: '0.6' }));
+    svg.appendChild(svgEl('line', { x1: '14', y1: '3', x2: '14', y2: '25', stroke: 'currentColor', 'stroke-width': '1', opacity: '0.6' }));
   } else {
-    add('polygon', { points: '16.5,4 31.5,4 44,16.5 44,31.5 31.5,44 16.5,44 4,31.5 4,16.5', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': join, opacity: 0.85 });
-    add('polygon', { points: '24,8 35.3,12.7 40,24 35.3,35.3 24,40 12.7,35.3 8,24 12.7,12.7', stroke: 'currentColor', 'stroke-width': 1.0, 'stroke-linejoin': join, opacity: 0.42 });
+    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '11', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }));
+    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '6.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.1', 'stroke-dasharray': '3 2.5', opacity: '0.8' }));
   }
-  add('path', { d: 'M13.5 25 C16.8 14.5, 22.2 14.5, 24 24 C25.8 33.5, 31.2 33.5, 34.5 23', stroke: 'currentColor', 'stroke-width': 2.1, 'stroke-linecap': 'round' });
+  svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '2.3', fill: 'currentColor' }));
+  host.appendChild(svg);
+}
+
+// ============================================================================
+// SAYR ARC KNOB — Tactile SVG Orbital Rotary Dial bound 1:1 to <input type="range">
+// ============================================================================
+function initArcKnobs() {
+  const wraps = [...document.querySelectorAll('.dream-knob')];
+  const updaters = [];
+
+  for (const wrap of wraps) {
+    const input = wrap.querySelector('input[type="range"]');
+    if (!input || wrap.dataset.knobBound === '1') continue;
+    wrap.dataset.knobBound = '1';
+
+    const size = wrap.classList.contains('is-hero') ? 82 : wrap.classList.contains('is-mini') ? 48 : 62;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = (size / 2) - 6;
+    const startDeg = 135;
+    const sweepDeg = 270;
+    const circumference = 2 * Math.PI * r;
+    const arcLen = circumference * (sweepDeg / 360);
+
+    const dial = el('div', { className: 'knob-dial', role: 'slider', tabindex: '0', 'aria-label': wrap.dataset.label || input.id });
+    const svg = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: 'knob-svg', 'aria-hidden': 'true' });
+
+    // Outer subtle celestial tick ring
+    svg.appendChild(svgEl('circle', {
+      cx, cy, r: r + 3.2,
+      fill: 'none', stroke: 'currentColor', 'stroke-width': '0.7',
+      'stroke-dasharray': '1.5 4.2', opacity: '0.28'
+    }));
+
+    // Track arc
+    const track = svgEl('circle', {
+      cx, cy, r,
+      fill: 'none', stroke: 'currentColor', 'stroke-width': wrap.classList.contains('is-hero') ? '4.2' : '3.2',
+      'stroke-linecap': 'round',
+      'stroke-dasharray': `${arcLen} ${circumference}`,
+      transform: `rotate(${startDeg} ${cx} ${cy})`,
+      class: 'knob-track'
+    });
+    svg.appendChild(track);
+
+    // Active luminous arc
+    const fillArc = svgEl('circle', {
+      cx, cy, r,
+      fill: 'none', stroke: 'var(--accent)', 'stroke-width': wrap.classList.contains('is-hero') ? '4.5' : '3.4',
+      'stroke-linecap': 'round',
+      'stroke-dasharray': `0 ${circumference}`,
+      transform: `rotate(${startDeg} ${cx} ${cy})`,
+      class: 'knob-fill'
+    });
+    svg.appendChild(fillArc);
+
+    // Orbiting luminous orb indicator
+    const orb = svgEl('circle', { cx, cy: cy - r, r: wrap.classList.contains('is-hero') ? '3.6' : '2.8', class: 'knob-orb' });
+    svg.appendChild(orb);
+
+    dial.appendChild(svg);
+
+    // Move existing <strong id="val-..."> inside the center of the dial if present
+    const valNode = wrap.querySelector('strong');
+    if (valNode) {
+      valNode.classList.add('knob-val');
+      dial.appendChild(valNode);
+    }
+
+    wrap.insertBefore(dial, wrap.firstChild);
+
+    const min = parseFloat(input.min || '0');
+    const max = parseFloat(input.max || '1');
+    const step = parseFloat(input.step || '0.01');
+    const defVal = parseFloat(input.defaultValue || input.value || String(min));
+
+    function updateVisual() {
+      const v = parseFloat(input.value);
+      const norm = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0;
+      const dash = Math.max(0.001, norm * arcLen);
+      fillArc.setAttribute('stroke-dasharray', `${dash} ${circumference}`);
+      const angleRad = ((startDeg + norm * sweepDeg) * Math.PI) / 180;
+      orb.setAttribute('cx', (cx + Math.cos(angleRad) * r).toFixed(2));
+      orb.setAttribute('cy', (cy + Math.sin(angleRad) * r).toFixed(2));
+      dial.setAttribute('aria-valuemin', String(min));
+      dial.setAttribute('aria-valuemax', String(max));
+      dial.setAttribute('aria-valuenow', String(v));
+    }
+
+    function setValue(next) {
+      const clamped = Math.max(min, Math.min(max, next));
+      const snapped = Math.round((clamped - min) / step) * step + min;
+      const decimals = (String(step).split('.')[1] || '').length;
+      const fixed = Number(snapped.toFixed(decimals));
+      if (String(fixed) !== input.value) {
+        input.value = String(fixed);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      updateVisual();
+    }
+
+    let dragging = false;
+    let startY = 0;
+    let startX = 0;
+    let startVal = defVal;
+
+    dial.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      startY = e.clientY;
+      startX = e.clientX;
+      startVal = parseFloat(input.value);
+      dial.setPointerCapture(e.pointerId);
+      wrap.classList.add('is-dragging');
+    });
+
+    dial.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = startY - e.clientY;
+      const dx = (e.clientX - startX) * 0.45;
+      const sens = e.shiftKey ? 520 : 150;
+      const delta = ((dy + dx) / sens) * (max - min);
+      setValue(startVal + delta);
+    });
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+    };
+    dial.addEventListener('pointerup', endDrag);
+    dial.addEventListener('pointercancel', endDrag);
+
+    dial.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const dir = e.deltaY < 0 ? 1 : -1;
+      const mult = e.shiftKey ? 1 : 2;
+      setValue(parseFloat(input.value) + dir * step * mult);
+    }, { passive: false });
+
+    dial.addEventListener('dblclick', () => setValue(defVal));
+
+    dial.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setValue(parseFloat(input.value) + step); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setValue(parseFloat(input.value) - step); }
+      else if (e.key === 'Home') { e.preventDefault(); setValue(min); }
+      else if (e.key === 'End') { e.preventDefault(); setValue(max); }
+    });
+
+    input.addEventListener('input', updateVisual);
+    input.addEventListener('change', updateVisual);
+    updateVisual();
+    updaters.push(updateVisual);
+  }
+
+  // Keep SVG arcs synced when demo presets update input.value programmatically
+  let lastSync = 0;
+  function syncLoop(ts) {
+    if (ts - lastSync > 160) {
+      lastSync = ts;
+      for (const fn of updaters) fn();
+    }
+    requestAnimationFrame(syncLoop);
+  }
+  if (updaters.length > 0) requestAnimationFrame(syncLoop);
+}
+
+// ============================================================================
+// FLOATING POPOVERS, DRAWERS & MODALS
+// ============================================================================
+function buildAppearancePopover() {
+  let pop = document.getElementById('appearance-popover');
+  if (pop) return pop;
+  pop = el('div', { id: 'appearance-popover', className: 'floating-popover appearance-popover', hidden: 'true', role: 'dialog', 'aria-label': 'Galeria Visual — 16 Temas' });
+
+  const head = el('div', { className: 'pop-head' });
+  head.appendChild(el('span', { className: 'pop-title' }, 'Estética Sayr Studio · 16 Temas'));
+  const closeBtn = el('button', { type: 'button', className: 'icon-btn-sm', 'aria-label': 'Fechar' }, '×');
+  closeBtn.addEventListener('click', () => { pop.hidden = true; });
+  head.appendChild(closeBtn);
+  pop.appendChild(head);
+
+  const archRow = el('div', { className: 'shape-row' });
+  for (const s of SHAPES) {
+    const b = el('button', { type: 'button', className: 'shape-pill', dataset: { shapeId: s.id } }, s.label);
+    b.addEventListener('click', () => applyShape(s.id));
+    archRow.appendChild(b);
+  }
+  pop.appendChild(archRow);
+
+  const grid = el('div', { className: 'theme-grid-2col' });
+  for (const mode of ['dark', 'light']) {
+    const col = el('div', { className: 'theme-col' });
+    col.appendChild(el('div', { className: 'theme-col-title' }, mode === 'dark' ? 'Noturnos (8)' : 'Diurnos (8)'));
+    for (const t of THEMES.filter((x) => x.mode === mode)) {
+      const card = el('button', { type: 'button', className: 'theme-card', dataset: { themeId: t.id } });
+      const sw = el('span', { className: 'theme-swatches' });
+      for (const c of t.swatches) {
+        const dot = el('span', { className: 'sw-dot' });
+        dot.style.background = c;
+        sw.appendChild(dot);
+      }
+      card.appendChild(sw);
+      card.appendChild(el('span', { className: 'theme-name' }, t.label));
+      card.addEventListener('click', () => applyTheme(t.id));
+      col.appendChild(card);
+    }
+    grid.appendChild(col);
+  }
+  pop.appendChild(grid);
+  document.body.appendChild(pop);
+  return pop;
+}
+
+function buildMoreMenu() {
+  let pop = document.getElementById('more-menu-popover');
+  if (pop) return pop;
+  pop = el('div', { id: 'more-menu-popover', className: 'floating-popover more-menu-popover', hidden: 'true', role: 'menu' });
+
+  const z1 = el('div', { className: 'menu-zone' });
+  z1.appendChild(el('div', { className: 'menu-zone-title' }, 'Visual & Acessibilidade'));
+  const btnMode = el('button', { type: 'button', className: 'menu-item' }, 'Alternar Claro / Escuro');
+  btnMode.addEventListener('click', () => {
+    const cur = document.documentElement.dataset.mode || 'dark';
+    applyTheme(cur === 'dark' ? 'fez_ivory' : 'damascus_oud');
+  });
+  const btnCb = el('button', { type: 'button', id: 'menu-toggle-cb', className: 'menu-item', 'aria-pressed': 'false' }, 'Alto Contraste / Daltônico');
+  btnCb.addEventListener('click', () => applyColorblind(document.documentElement.dataset.colorblind !== '1'));
+  const btnZen = el('button', { type: 'button', className: 'menu-item' }, 'Modo Foco Imersivo (F)');
+  btnZen.addEventListener('click', () => { pop.hidden = true; toggleZen(); });
+  z1.append(btnMode, btnCb, btnZen);
+
+  const z2 = el('div', { className: 'menu-zone' });
+  z2.appendChild(el('div', { className: 'menu-zone-title' }, 'Guia & Sessão'));
+  const btnGuide = el('button', { type: 'button', className: 'menu-item' }, 'Guia Rápido & Atalhos (?)');
+  btnGuide.addEventListener('click', () => { pop.hidden = true; openHelpModal(); });
+  z2.append(btnGuide);
+
+  const z3 = el('div', { className: 'menu-zone menu-badge-zone' });
+  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR AUDIO LABS · DREAM EDITION v1.2'));
+
+  pop.append(z1, z2, z3);
+  document.body.appendChild(pop);
+  return pop;
+}
+
+function buildHelpModal(slug) {
+  let modal = document.getElementById('atelier-help-modal');
+  if (modal) return modal;
+  const info = APP_GUIDE[slug] || APP_GUIDE['sayr-tape'];
+  modal = el('div', { id: 'atelier-help-modal', className: 'atelier-modal-backdrop', hidden: 'true', role: 'dialog', 'aria-modal': 'true' });
+  const card = el('div', { className: 'atelier-modal-card' });
+
+  const head = el('div', { className: 'pop-head' });
+  head.appendChild(el('h2', { className: 'modal-title' }, info.title));
+  const close = el('button', { type: 'button', className: 'icon-btn-sm', 'aria-label': 'Fechar' }, '×');
+  close.addEventListener('click', () => { modal.hidden = true; });
+  head.appendChild(close);
+
+  card.appendChild(head);
+  card.appendChild(el('p', { className: 'modal-tagline' }, info.tagline));
+
+  const grid = el('div', { className: 'modal-steps-grid' });
+  for (const [t, d] of info.steps) {
+    const s = el('div', { className: 'modal-step-card' });
+    s.appendChild(el('strong', {}, t));
+    s.appendChild(el('p', {}, d));
+    grid.appendChild(s);
+  }
+  card.appendChild(grid);
+
+  const sc = el('div', { className: 'modal-shortcuts' });
+  for (const [k, label] of info.shortcuts) {
+    const row = el('div', { className: 'sc-pill' });
+    row.appendChild(el('kbd', {}, k));
+    row.appendChild(el('span', {}, label));
+    sc.appendChild(row);
+  }
+  card.appendChild(sc);
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function openHelpModal() {
+  const slug = document.body.dataset.appSlug || 'sayr-tape';
+  const m = buildHelpModal(slug);
+  m.hidden = false;
+}
+
+function toggleZen() {
+  const next = !document.body.classList.contains('is-zen');
+  document.body.classList.toggle('is-zen', next);
+  const exitBtn = document.getElementById('btn-zen-exit');
+  if (exitBtn) exitBtn.hidden = !next;
+  window.dispatchEvent(new Event('resize'));
+}
+
+function initDrawers() {
+  const toggles = [...document.querySelectorAll('[data-drawer-toggle]')];
+  const drawers = [...document.querySelectorAll('.dream-drawer')];
+
+  function closeAllDrawers(exceptId = null) {
+    for (const d of drawers) {
+      if (d.id !== exceptId) d.hidden = true;
+    }
+    for (const t of toggles) {
+      t.classList.toggle('is-active', t.dataset.drawerToggle === exceptId && !document.getElementById(exceptId)?.hidden);
+    }
+  }
+
+  for (const btn of toggles) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const targetId = btn.dataset.drawerToggle;
+      const drawer = document.getElementById(targetId);
+      if (!drawer) return;
+      const willOpen = drawer.hidden;
+      closeAllDrawers(willOpen ? targetId : null);
+      drawer.hidden = !willOpen;
+      btn.classList.toggle('is-active', willOpen);
+    });
+  }
+
+  for (const btn of document.querySelectorAll('[data-drawer-close]')) {
+    btn.addEventListener('click', () => closeAllDrawers(null));
+  }
+
+  document.addEventListener('click', (e) => {
+    const insideDrawer = e.target.closest('.dream-drawer, [data-drawer-toggle]');
+    if (!insideDrawer) closeAllDrawers(null);
+  });
+
+  return { closeAllDrawers };
 }
 
 export function initSayrShell() {
-  const slug = document.body.dataset.appSlug || 'sayr-body';
-  const welcomeKey = 'sayr_welcome_hidden_' + slug;
-  const state = {
-    theme: 'damascus_oud',
-    shape: 'fluid',
-    colorblind: false
-  };
+  const slug = document.body.dataset.appSlug || 'sayr-tape';
+  applyTheme(getStored(KEY_THEME, 'damascus_oud'));
+  applyShape(getStored(KEY_SHAPE, 'fluid'));
+  applyColorblind(getStored(KEY_CB, '0') === '1');
 
-  try {
-    const t = localStorage.getItem(THEME_KEY);
-    if (t && THEMES.some((x) => x.id === t)) state.theme = t;
-    const s = localStorage.getItem(SHAPE_KEY);
-    if (s && ARCHITECTURES.some((x) => x.id === s)) state.shape = s;
-    state.colorblind = localStorage.getItem(CB_KEY) === '1';
-  } catch { /* ignore */ }
+  const appPop = buildAppearancePopover();
+  const morePop = buildMoreMenu();
+  const { closeAllDrawers } = initDrawers();
 
-  const applyVisuals = () => {
-    const th = THEMES.find((t) => t.id === state.theme) || THEMES[0];
-    const sh = ARCHITECTURES.find((a) => a.id === state.shape) || ARCHITECTURES[0];
-    const root = document.documentElement;
-    root.setAttribute('data-sayr-theme', th.id);
-    root.setAttribute('data-color-scheme', th.scheme);
-    root.setAttribute('data-motif', th.motif);
-    root.setAttribute('data-material', th.material);
-    root.setAttribute('data-shape', sh.id);
-    document.body.dataset.colorblind = state.colorblind ? '1' : '0';
-    renderMedallion(sh.id);
-    try {
-      localStorage.setItem(THEME_KEY, th.id);
-      localStorage.setItem(SHAPE_KEY, sh.id);
-      localStorage.setItem(CB_KEY, state.colorblind ? '1' : '0');
-    } catch { /* ignore */ }
-    document.querySelectorAll('[data-theme-card]').forEach((el) => {
-      el.classList.toggle('is-active', el.getAttribute('data-theme-card') === th.id);
-    });
-    document.querySelectorAll('[data-arch-pill]').forEach((el) => {
-      el.classList.toggle('is-active', el.getAttribute('data-arch-pill') === sh.id);
-    });
-    const cbBtn = document.getElementById('btn-menu-colorblind');
-    if (cbBtn) cbBtn.setAttribute('aria-pressed', String(state.colorblind));
-    window.dispatchEvent(new Event('resize'));
-  };
-
-  // Inject crisp SVG icons into topbar circular buttons
-  const iconTargets = [
-    ['btn-stage-focus', 'focus'],
-    ['btn-help-modal', 'help'],
-    ['btn-appearance', 'palette'],
-    ['btn-more-menu', 'more']
-  ];
-  for (const [id, key] of iconTargets) {
-    const btn = document.getElementById(id);
-    if (btn && ICONS[key]) {
-      btn.textContent = '';
-      btn.appendChild(ICONS[key]());
-    }
-  }
-
-  // Build Floating 2-Column Theme Gallery (16 Temas × 4 Arquiteturas)
-  const popTheme = document.getElementById('appearance-popover');
-  const btnTheme = document.getElementById('btn-appearance');
-  if (popTheme) {
-    popTheme.textContent = '';
-    popTheme.appendChild(mkEl('div', { class: 'pop-head' }, 'Galeria Visual · 16 Temas'));
-
-    const archRow = mkEl('div', { class: 'arch-pill-row', role: 'group', 'aria-label': 'Arquitetura visual' });
-    for (const a of ARCHITECTURES) {
-      const b = mkEl('button', { type: 'button', class: 'arch-pill', 'data-arch-pill': a.id }, a.label);
-      b.addEventListener('click', () => {
-        state.shape = a.id;
-        applyVisuals();
-      });
-      archRow.appendChild(b);
-    }
-    popTheme.appendChild(archRow);
-
-    const buildGroup = (label, list) => {
-      popTheme.appendChild(mkEl('div', { class: 'pop-section-lbl' }, label));
-      const grid = mkEl('div', { class: 'theme-gallery-grid' });
-      for (const th of list) {
-        const card = mkEl('button', { type: 'button', class: 'theme-card', 'data-theme-card': th.id });
-        const meta = mkEl('div', { class: 'theme-card-meta' });
-        meta.appendChild(mkEl('strong', {}, th.name));
-        meta.appendChild(mkEl('span', {}, th.tag));
-        const swRow = mkEl('div', { class: 'theme-swatches', 'aria-hidden': 'true' });
-        for (const c of th.swatches) {
-          const dot = mkEl('span', { class: 'theme-swatch' });
-          dot.style.backgroundColor = c;
-          swRow.appendChild(dot);
-        }
-        card.append(meta, swRow);
-        card.addEventListener('click', () => {
-          state.theme = th.id;
-          state.shape = th.shape;
-          applyVisuals();
-        });
-        grid.appendChild(card);
-      }
-      popTheme.appendChild(grid);
-    };
-
-    buildGroup('Atmosferas Escuras (8)', THEMES.filter((t) => t.scheme === 'dark'));
-    buildGroup('Atmosferas Claras (8)', THEMES.filter((t) => t.scheme === 'light'));
-  }
-
-  // Build Floating 4-Zone Unified Menu (⋯)
-  const popMore = document.getElementById('more-menu-popover');
+  const btnApp = document.getElementById('btn-appearance');
   const btnMore = document.getElementById('btn-more-menu');
-  const closeAllPopovers = () => {
-    for (const [b, p] of [[btnTheme, popTheme], [btnMore, popMore]]) {
-      if (p) p.hidden = true;
-      if (b) {
-        b.setAttribute('aria-expanded', 'false');
-        b.classList.remove('is-active');
-      }
-    }
-  };
-
-  const togglePopover = (btn, pop) => {
-    if (!btn || !pop) return;
-    const willOpen = pop.hidden;
-    closeAllPopovers();
-    if (willOpen) {
-      pop.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      btn.classList.add('is-active');
-    }
-  };
-
-  btnTheme?.addEventListener('click', (e) => { e.stopPropagation(); togglePopover(btnTheme, popTheme); });
-  btnMore?.addEventListener('click', (e) => { e.stopPropagation(); togglePopover(btnMore, popMore); });
-  document.addEventListener('click', (e) => {
-    if (popTheme && !popTheme.hidden && !popTheme.contains(e.target) && e.target !== btnTheme) closeAllPopovers();
-    if (popMore && !popMore.hidden && !popMore.contains(e.target) && e.target !== btnMore) closeAllPopovers();
-  });
-
-  // Help / Quick Guide Modal (?)
-  let helpModal = document.getElementById('atelier-help-modal');
-  const guide = APP_GUIDES[slug] || APP_GUIDES['sayr-body'];
-  if (!helpModal) {
-    helpModal = mkEl('div', { id: 'atelier-help-modal', class: 'atelier-modal-backdrop', hidden: '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'help-modal-title' });
-    const card = mkEl('div', { class: 'atelier-modal-card' });
-    const head = mkEl('div', { class: 'atelier-modal-head' });
-    const hWrap = mkEl('div');
-    hWrap.appendChild(mkEl('span', { class: 'pop-kicker' }, 'Sayr Audio Labs · Guia Rápido'));
-    hWrap.appendChild(mkEl('h2', { id: 'help-modal-title' }, guide.title));
-    const closeBtn = mkEl('button', { type: 'button', class: 'modal-close-btn', 'aria-label': 'Fechar guia' }, '×');
-    closeBtn.addEventListener('click', () => { helpModal.hidden = true; });
-    head.append(hWrap, closeBtn);
-
-    const desc = mkEl('p', { class: 'modal-tagline' }, guide.tagline);
-    const stepsGrid = mkEl('div', { class: 'modal-steps-grid' });
-    for (const st of guide.steps) {
-      const box = mkEl('div', { class: 'modal-step-card' });
-      box.appendChild(mkEl('strong', {}, st.k));
-      box.appendChild(mkEl('p', {}, st.d));
-      stepsGrid.appendChild(box);
-    }
-
-    const scHead = mkEl('div', { class: 'pop-section-lbl' }, 'Atalhos de Estúdio');
-    const scList = mkEl('div', { class: 'modal-shortcuts' });
-    for (const [k, v] of guide.shortcuts) {
-      const row = mkEl('div', { class: 'shortcut-row' });
-      row.appendChild(mkEl('kbd', {}, k));
-      row.appendChild(mkEl('span', {}, v));
-      scList.appendChild(row);
-    }
-
-    card.append(head, desc, stepsGrid, scHead, scList);
-    helpModal.appendChild(card);
-    helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.hidden = true; });
-    document.body.appendChild(helpModal);
-  }
-
-  const openHelp = () => {
-    closeAllPopovers();
-    helpModal.hidden = false;
-  };
-  document.getElementById('btn-help-modal')?.addEventListener('click', openHelp);
-
-  // Populate Unified 4-Zone Menu (⋯)
-  const welcomeStrip = document.getElementById('atelier-welcome-strip');
-  const showWelcome = (show) => {
-    if (!welcomeStrip) return;
-    welcomeStrip.hidden = !show;
-    try { localStorage.setItem(welcomeKey, show ? '0' : '1'); } catch { /* ignore */ }
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  };
-  try {
-    if (localStorage.getItem(welcomeKey) === '1' && welcomeStrip) welcomeStrip.hidden = true;
-  } catch { /* ignore */ }
-  document.getElementById('btn-dismiss-welcome')?.addEventListener('click', () => showWelcome(false));
-
-  if (popMore) {
-    popMore.textContent = '';
-    const addSec = (lbl) => popMore.appendChild(mkEl('div', { class: 'pop-section-lbl' }, lbl));
-    const addItem = (label, onClick, attrs = {}) => {
-      const b = mkEl('button', { type: 'button', class: 'menu-row-btn', ...attrs }, label);
-      b.addEventListener('click', () => { onClick(b); closeAllPopovers(); });
-      popMore.appendChild(b);
-      return b;
-    };
-
-    addSec('Visual & Acessibilidade');
-    addItem('Modo Daltonismo & Contornos', () => {
-      state.colorblind = !state.colorblind;
-      applyVisuals();
-    }, { id: 'btn-menu-colorblind', 'aria-pressed': String(state.colorblind) });
-    addItem('Alternar Claro / Escuro', () => {
-      const cur = THEMES.find((t) => t.id === state.theme) || THEMES[0];
-      state.theme = cur.scheme === 'dark' ? 'fez_ivory' : 'damascus_oud';
-      applyVisuals();
-    });
-    addItem('Modo Foco / Zen (F)', () => {
-      document.getElementById('btn-stage-focus')?.click();
-    });
-
-    addSec('Guia & Receitas');
-    addItem('Manual Rápido & Atalhos (?)', () => openHelp());
-    addItem('Exibir Faixa de Receitas (1 Clique)', () => showWelcome(true));
-
-    addSec('Sessão & Exportação');
-    if (document.getElementById('btn-export')) {
-      addItem('Exportar Principal (WAV / IR / Patch)', () => document.getElementById('btn-export')?.click());
-    }
-    if (document.getElementById('btn-export-pack')) {
-      addItem('Salvar Sessão (.sayrpack)', () => document.getElementById('btn-export-pack')?.click());
-    }
-
-    addSec('Ecossistema Sayr Audio Labs');
-    popMore.appendChild(mkEl('div', { class: 'menu-eco-note' }, 'Atelier Standalone v1.1.0 · Offline PWA · SayrSync ativo'));
-  }
-
-  // 1-Click Recipe Chips -> trigger #sel-demo-preset seamlessly
-  const selDemo = document.getElementById('sel-demo-preset');
-  const quickChips = Array.from(document.querySelectorAll('[data-quick-demo]'));
-  const syncChips = (val) => {
-    for (const c of quickChips) {
-      c.classList.toggle('is-active', Boolean(val) && c.getAttribute('data-quick-demo') === val);
-    }
-  };
-  for (const chip of quickChips) {
-    chip.addEventListener('click', () => {
-      const val = chip.getAttribute('data-quick-demo');
-      if (selDemo && val) {
-        selDemo.value = val;
-        selDemo.dispatchEvent(new Event('change', { bubbles: true }));
-        syncChips(val);
-      }
-    });
-  }
-  selDemo?.addEventListener('change', () => syncChips(selDemo.value));
-
-  // Deck Tabs
-  const tabs = Array.from(document.querySelectorAll('[data-deck-tab]'));
-  const panels = Array.from(document.querySelectorAll('[data-deck-panel]'));
-  const activateTab = (tabId) => {
-    for (const t of tabs) {
-      const active = t.getAttribute('data-deck-tab') === tabId;
-      t.setAttribute('aria-selected', String(active));
-      t.classList.toggle('is-active', active);
-    }
-    for (const p of panels) {
-      p.hidden = p.getAttribute('data-deck-panel') !== tabId;
-    }
-    if (document.body.dataset.deckCollapsed === 'true') {
-      document.body.dataset.deckCollapsed = 'false';
-      const btnCol = document.getElementById('btn-deck-collapse');
-      if (btnCol) btnCol.textContent = '▾ Ocultar Controles';
-    }
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  };
-  for (const t of tabs) {
-    t.addEventListener('click', () => activateTab(t.getAttribute('data-deck-tab')));
-  }
-
-  // Deck Collapse Toggle inside Stage HUD
-  const btnCollapse = document.getElementById('btn-deck-collapse');
-  btnCollapse?.addEventListener('click', () => {
-    const next = document.body.dataset.deckCollapsed !== 'true';
-    document.body.dataset.deckCollapsed = next ? 'true' : 'false';
-    btnCollapse.textContent = next ? '▴ Mostrar Controles' : '▾ Ocultar Controles';
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  });
-
-  // Stage Focus / Zen mode
+  const btnHelp = document.getElementById('btn-help-modal');
   const btnFocus = document.getElementById('btn-stage-focus');
   const btnZenExit = document.getElementById('btn-zen-exit');
-  const setFocusMode = (on) => {
-    document.body.dataset.zen = on ? 'true' : 'false';
-    if (btnFocus) {
-      btnFocus.setAttribute('aria-pressed', String(on));
-      btnFocus.classList.toggle('is-active', on);
-    }
-    if (btnZenExit) btnZenExit.hidden = !on;
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  };
-  btnFocus?.addEventListener('click', () => setFocusMode(document.body.dataset.zen !== 'true'));
-  btnZenExit?.addEventListener('click', () => setFocusMode(false));
 
-  // Global Studio Shortcuts (F, T, ?, Esc)
-  window.addEventListener('keydown', (e) => {
-    if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (btnApp) {
+    btnApp.addEventListener('click', (e) => {
+      e.stopPropagation();
+      morePop.hidden = true;
+      appPop.hidden = !appPop.hidden;
+    });
+  }
+  if (btnMore) {
+    btnMore.addEventListener('click', (e) => {
+      e.stopPropagation();
+      appPop.hidden = true;
+      morePop.hidden = !morePop.hidden;
+    });
+  }
+  if (btnHelp) btnHelp.addEventListener('click', () => openHelpModal());
+  if (btnFocus) btnFocus.addEventListener('click', () => toggleZen());
+  if (btnZenExit) btnZenExit.addEventListener('click', () => toggleZen());
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#appearance-popover, #btn-appearance')) appPop.hidden = true;
+    if (!e.target.closest('#more-menu-popover, #btn-more-menu')) morePop.hidden = true;
+  });
+
+  // 1-Click Dream Recipes wired directly to #sel-demo-preset
+  const selDemo = document.getElementById('sel-demo-preset');
+  const recipeBtns = [...document.querySelectorAll('[data-quick-demo]')];
+  for (const btn of recipeBtns) {
+    btn.addEventListener('click', () => {
+      if (!selDemo) return;
+      selDemo.value = btn.dataset.quickDemo;
+      selDemo.dispatchEvent(new Event('change', { bubbles: true }));
+      recipeBtns.forEach((x) => x.classList.toggle('is-active', x === btn));
+    });
+  }
+
+  // Global keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) return;
     if (e.key === 'Escape') {
-      if (helpModal && !helpModal.hidden) { helpModal.hidden = true; return; }
-      if (popTheme && !popTheme.hidden) { closeAllPopovers(); return; }
-      if (popMore && !popMore.hidden) { closeAllPopovers(); return; }
-      if (document.body.dataset.zen === 'true') setFocusMode(false);
+      appPop.hidden = true;
+      morePop.hidden = true;
+      const m = document.getElementById('atelier-help-modal');
+      if (m) m.hidden = true;
+      closeAllDrawers(null);
+      if (document.body.classList.contains('is-zen')) toggleZen();
     } else if (e.key === '?') {
       e.preventDefault();
-      if (helpModal.hidden) openHelp(); else helpModal.hidden = true;
-    } else if (e.key.toLowerCase() === 'f') {
-      setFocusMode(document.body.dataset.zen !== 'true');
-    } else if (e.key.toLowerCase() === 't') {
-      togglePopover(btnTheme, popTheme);
+      openHelpModal();
+    } else if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      toggleZen();
+    } else if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      morePop.hidden = true;
+      appPop.hidden = !appPop.hidden;
     }
   });
 
-  applyVisuals();
+  initArcKnobs();
+}
+
+export function showToast(msg) {
+  let host = document.getElementById('sayr-toast-host');
+  if (!host) {
+    host = el('div', { id: 'sayr-toast-host', className: 'sayr-toast-host' });
+    document.body.appendChild(host);
+  }
+  const t = el('div', { className: 'sayr-toast' }, msg);
+  host.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('is-fading');
+    setTimeout(() => t.remove(), 260);
+  }, 2400);
 }
