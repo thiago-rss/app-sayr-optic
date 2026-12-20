@@ -63,6 +63,7 @@ const redoStack = [];
 
 let audioCtx = null;
 let workletNode = null;
+let refSampleSource = null;
 let lastFrameMs = performance.now();
 
 const canvasEl = document.getElementById('primary-canvas');
@@ -84,6 +85,7 @@ const btnExportPack = document.getElementById('btn-export-pack');
 const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
 const selDemoPreset = document.getElementById('sel-demo-preset');
+const selOpticSample = document.getElementById('sel-optic-sample');
 const selTool = document.getElementById('sel-tool');
 const selTimbre = document.getElementById('sel-timbre');
 const selGuide = document.getElementById('sel-guide');
@@ -250,6 +252,26 @@ btnAudio.addEventListener('click', toggleAudio);
 selDemoPreset.addEventListener('change', () => {
   if (selDemoPreset.value) applyDemoPreset(selDemoPreset.value);
 });
+
+selOpticSample?.addEventListener('change', async () => {
+  const file = selOpticSample.value;
+  if (refSampleSource) { try { refSampleSource.stop(); } catch {} refSampleSource.disconnect(); refSampleSource = null; }
+  if (!file) return;
+  try {
+    await ensureAudio();
+    const res = await fetch(`./assets/samples/${file}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const decoded = await audioCtx.decodeAudioData(await res.arrayBuffer());
+    refSampleSource = audioCtx.createBufferSource();
+    refSampleSource.buffer = decoded;
+    refSampleSource.connect(audioCtx.destination);
+    refSampleSource.onended = () => { setStatus('Ref. WAV finalizada'); };
+    refSampleSource.start(0);
+    setStatus(`Ouvindo ref: ${file}`);
+  } catch {
+    setStatus('Erro ao carregar WAV ref');
+  }
+});
 selTool.addEventListener('change', () => { state.tool = selTool.value; });
 selTimbre.addEventListener('change', () => { state.timbre = selTimbre.value; });
 selGuide.addEventListener('change', () => { state.guide = selGuide.value; });
@@ -331,7 +353,7 @@ btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.6.0-beta',
+    version: '0.7.0-beta',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -465,4 +487,4 @@ btnExportWav.addEventListener('click', () => {
 
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.6.0-beta pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.7.0-beta pronto.`);
