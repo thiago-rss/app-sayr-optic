@@ -3,16 +3,18 @@ import { TIMBRE_PALETTE, freqToYNorm, yNormToFreq, snapYToGuide } from '../dsp/o
 function readPalette() {
   const cs = getComputedStyle(document.documentElement);
   const g = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
-  const light = document.documentElement.getAttribute('data-color-scheme') === 'light';
+  const light = document.documentElement.getAttribute('data-mode') === 'light' ||
+    document.documentElement.getAttribute('data-color-scheme') === 'light';
   return {
-    gold: g('--accent-gold', '#dfb86c'),
-    compare: g('--accent-compare', '#7bb8de'),
-    micro: g('--accent-micro', '#c8a3de'),
-    ink: g('--text-primary', '#f2eadf'),
+    gold: g('--accent', '#dfb86c'),
+    compare: g('--accent-2', '#7bb8de'),
+    micro: light ? '#7c3aed' : '#e08ef5',
+    ink: g('--text', '#f2eadf'),
     muted: g('--text-muted', '#bfb3a3'),
-    gridMajor: light ? 'rgba(133, 82, 16, 0.28)' : 'rgba(223, 184, 108, 0.24)',
-    gridMinor: light ? 'rgba(28, 23, 18, 0.09)' : 'rgba(242, 234, 223, 0.07)',
-    playhead: light ? 'rgba(28, 23, 18, 0.85)' : 'rgba(242, 234, 223, 0.88)'
+    gridMajor: light ? 'rgba(28, 23, 18, 0.16)' : 'rgba(242, 234, 223, 0.14)',
+    gridMinor: light ? 'rgba(28, 23, 18, 0.06)' : 'rgba(242, 234, 223, 0.05)',
+    playhead: light ? 'rgba(28, 23, 18, 0.85)' : 'rgba(255, 250, 240, 0.92)',
+    light
   };
 }
 
@@ -43,6 +45,8 @@ export class OpticCanvasView {
     this.dragNodeIdx = -1;
     this.dragLastPt = null;
     this.dragMutated = false;
+    this.embers = [];
+    this.lastDrawMs = performance.now();
     this.bindPointer();
   }
 
@@ -301,6 +305,20 @@ export class OpticCanvasView {
     }
   }
 
+  spawnEmber(x, y, color, intensity) {
+    if (this.embers.length > 96) return;
+    this.embers.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -12 - Math.random() * 28,
+      life: 1.0,
+      decay: 1.4 + Math.random() * 1.1,
+      r: 1.2 + Math.random() * 2.2 * intensity,
+      color
+    });
+  }
+
   draw() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = this.canvas.clientWidth || 360;
@@ -310,6 +328,11 @@ export class OpticCanvasView {
       this.canvas.height = Math.floor(h * dpr);
     }
 
+    const nowMs = performance.now();
+    const dt = Math.min(0.05, (nowMs - this.lastDrawMs) * 0.001);
+    this.lastDrawMs = nowMs;
+    const t = nowMs * 0.001;
+
     const ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -318,7 +341,15 @@ export class OpticCanvasView {
     const st = this.getState();
     const paletteMap = { sine: pal.gold, odd: pal.compare, noise: pal.micro };
 
-    ctx.lineWidth = 1;
+    // 1. Minimalist gallery light-table atmospheric wash
+    const bgWash = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    bgWash.addColorStop(0, pal.light ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.03)');
+    bgWash.addColorStop(1, 'transparent');
+    ctx.fillStyle = bgWash;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Whisper-thin architectural pitch guides
+    ctx.lineWidth = 0.85;
     if (st.guide === 'harmonics') {
       for (let k = 1; k <= 16; k++) {
         const y = freqToYNorm(110 * k) * h;
@@ -339,76 +370,193 @@ export class OpticCanvasView {
       }
     }
 
+    const playX = st.playhead * w;
+
+    // 3. Living painterly strokes (organic breathing + watercolor bloom + incandescent filament)
     st.strokes.forEach((stroke, idx) => {
       const color = paletteMap[stroke.timbre] || TIMBRE_PALETTE[stroke.timbre]?.color || pal.gold;
       const layerGain = st.layerGains?.[stroke.timbre] ?? 1;
       const amp = stroke.amp ?? 1.0;
+      const vib = stroke.vibrato ?? 0;
       const isSelected = idx === st.selectedIndex;
-      ctx.globalAlpha = Math.max(0.18, Math.min(1, layerGain));
+      const baseAlpha = Math.max(0.18, Math.min(1, layerGain));
 
       if (stroke.tool === 'dot' || stroke.tool === 'spray') {
-        const r = stroke.tool === 'dot' ? 4.8 * amp : 2.2;
-        ctx.fillStyle = color;
-        for (const pt of stroke.points) {
-          ctx.beginPath(); ctx.arc(pt.x * w, pt.y * h, r, 0, Math.PI * 2); ctx.fill();
+        const baseR = stroke.tool === 'dot' ? 5.2 * amp : 2.3;
+        for (let pi = 0; pi < stroke.points.length; pi++) {
+          const pt = stroke.points[pi];
+          const px = pt.x * w;
+          const py = pt.y * h + Math.sin(t * 2.2 + pi * 1.3 + idx) * (stroke.tool === 'spray' ? 2.4 : 1.4);
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.045);
+          const pulse = 1 + 0.18 * Math.sin(t * 3.1 + pi + idx) + nearPlay * (st.playing ? 0.65 : 0.2);
+          const r = baseR * pulse;
+
+          ctx.save();
+          // Outer halo bloom
+          const grad = ctx.createRadialGradient(px, py, 0, px, py, r * 3.2);
+          grad.addColorStop(0, color);
+          grad.addColorStop(0.45, `${color}55`);
+          grad.addColorStop(1, 'transparent');
+          ctx.globalAlpha = baseAlpha * (0.55 + nearPlay * 0.45);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, r * 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Luminous star core
+          ctx.globalAlpha = baseAlpha;
+          ctx.fillStyle = pal.ink;
+          ctx.beginPath();
+          ctx.arc(px, py, Math.max(1.1, r * 0.48), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (st.playing && nearPlay > 0.72 && Math.random() < 0.25) {
+            this.spawnEmber(px, py, color, amp);
+          }
         }
       } else if (stroke.points.length >= 2) {
-        if (isSelected) {
-          ctx.save();
-          ctx.beginPath();
-          stroke.points.forEach((pt, i) => {
-            if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
-            else ctx.lineTo(pt.x * w, pt.y * h);
-          });
-          ctx.strokeStyle = pal.ink;
-          ctx.globalAlpha = 0.28;
-          ctx.lineWidth = Math.max(6, 7 * amp);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        ctx.beginPath();
-        stroke.points.forEach((pt, i) => {
-          if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
-          else ctx.lineTo(pt.x * w, pt.y * h);
+        // Build living animated screen points without mutating underlying stroke data
+        const livePts = stroke.points.map((pt, i) => {
+          const frac = i / Math.max(1, stroke.points.length - 1);
+          const taper = Math.sin(frac * Math.PI); // 0 at ends, 1 in middle
+          const nearPlay = Math.max(0, 1 - Math.abs(pt.x - st.playhead) / 0.06);
+          const timbreFreq = stroke.timbre === 'odd' ? 4.6 : stroke.timbre === 'noise' ? 7.2 : 2.3;
+          const breathAmp = (1.6 + vib * 6.5 + (st.playing ? nearPlay * 4.5 : 0)) * (0.35 + 0.65 * taper);
+          const dy = Math.sin(t * timbreFreq + frac * 7.5 + idx * 1.9) * breathAmp;
+          const dx = stroke.timbre === 'noise' ? Math.cos(t * 5.3 + i * 2.1) * 1.4 * taper : 0;
+          const sx = pt.x * w + dx;
+          const sy = pt.y * h + dy;
+          if (st.playing && nearPlay > 0.85 && Math.random() < 0.12) {
+            this.spawnEmber(sx, sy, color, amp);
+          }
+          return { x: sx, y: sy, nearPlay };
         });
-        ctx.strokeStyle = color;
-        ctx.lineWidth = Math.max(1.5, 3.0 * amp);
+
+        const traceSmooth = () => {
+          ctx.beginPath();
+          ctx.moveTo(livePts[0].x, livePts[0].y);
+          for (let i = 1; i < livePts.length - 1; i++) {
+            const xc = (livePts[i].x + livePts[i + 1].x) * 0.5;
+            const yc = (livePts[i].y + livePts[i + 1].y) * 0.5;
+            ctx.quadraticCurveTo(livePts[i].x, livePts[i].y, xc, yc);
+          }
+          const last = livePts[livePts.length - 1];
+          ctx.lineTo(last.x, last.y);
+        };
+
+        ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+
+        // Pass 1: Atmospheric painterly watercolor halo
+        traceSmooth();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = baseAlpha * (isSelected ? 0.34 : 0.20);
+        ctx.lineWidth = Math.max(10, 13 * amp);
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isSelected ? 20 : 12;
         ctx.stroke();
+
+        // Pass 2: Chromatic calligraphic ribbon
+        traceSmooth();
+        ctx.shadowBlur = 6;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = baseAlpha * 0.92;
+        ctx.lineWidth = Math.max(2.2, 3.6 * amp);
+        ctx.stroke();
+
+        // Pass 3: Incandescent inner light filament
+        traceSmooth();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = pal.ink;
+        ctx.globalAlpha = baseAlpha * (isSelected ? 0.85 : 0.55);
+        ctx.lineWidth = Math.max(0.9, 1.25 * amp);
+        ctx.stroke();
+
+        // Subtle secondary ghost harmonic echo for living depth
+        ctx.beginPath();
+        for (let i = 0; i < livePts.length; i++) {
+          const frac = i / Math.max(1, livePts.length - 1);
+          const offY = Math.cos(t * 1.9 + frac * 6 + idx) * (3.2 + amp * 2.5);
+          if (i === 0) ctx.moveTo(livePts[i].x, livePts[i].y + offY);
+          else ctx.lineTo(livePts[i].x, livePts[i].y + offY);
+        }
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = baseAlpha * 0.22;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+        ctx.restore();
       }
 
+      // Precision node handles in Edit mode (anchored to exact editable coordinates)
       if (isSelected && st.tool === 'edit') {
         ctx.save();
         ctx.globalAlpha = 1;
         const handles = this.getEditableHandles(stroke);
         for (const hIdx of handles) {
           const p = stroke.points[hIdx];
+          const hx = p.x * w;
+          const hy = p.y * h;
           ctx.beginPath();
-          ctx.arc(p.x * w, p.y * h, 5.5, 0, Math.PI * 2);
+          ctx.arc(hx, hy, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = `${color}33`;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(hx, hy, 4.4, 0, Math.PI * 2);
           ctx.fillStyle = pal.gold;
           ctx.fill();
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.5;
           ctx.strokeStyle = pal.ink;
           ctx.stroke();
         }
         ctx.restore();
       }
     });
-    ctx.globalAlpha = 1;
 
-    const playX = st.playhead * w;
+    // 4. Floating harmonic embers
+    ctx.save();
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      const e = this.embers[i];
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+      e.life -= e.decay * dt;
+      if (e.life <= 0) {
+        this.embers.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, e.life * 0.85);
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r * e.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 5. Luminous gallery light-beam playhead
+    ctx.save();
+    const beam = ctx.createLinearGradient(playX - 24, 0, playX + 8, 0);
+    beam.addColorStop(0, 'transparent');
+    beam.addColorStop(0.75, `${pal.gold}28`);
+    beam.addColorStop(1, 'transparent');
+    ctx.fillStyle = beam;
+    ctx.fillRect(playX - 24, 0, 32, h);
+
     ctx.strokeStyle = pal.playhead;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(playX, 0); ctx.lineTo(playX, h); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.shadowColor = pal.gold;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(playX, 0);
+    ctx.lineTo(playX, h);
+    ctx.stroke();
+    ctx.restore();
 
+    // Minimalist gallery typography markers
     ctx.fillStyle = pal.muted;
     ctx.font = '10px system-ui, -apple-system, sans-serif';
-    ctx.fillText('7040 Hz', 8, 14);
-    ctx.fillText('55 Hz', 8, h - 8);
-    ctx.fillText(`${(st.playhead * st.durationSec).toFixed(1)}s / ${st.durationSec}s`, w - 82, h - 8);
+    ctx.fillText('7040 Hz', 10, 16);
+    ctx.fillText('55 Hz', 10, h - 10);
+    ctx.fillText(`${(st.playhead * st.durationSec).toFixed(1)}s / ${st.durationSec}s`, w - 84, h - 10);
   }
 }
