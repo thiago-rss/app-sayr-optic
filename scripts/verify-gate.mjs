@@ -17,7 +17,7 @@ function collectJs(dir, out = []) {
   return out;
 }
 
-for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets/icon.svg', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
+for (const req of ['index.html', 'sw.js', 'manifest.webmanifest', 'assets/icon.svg', '.nojekyll', 'src/main.js', `src/dsp/${SLUG}-processor.js`]) {
   check(fs.existsSync(req), `Arquivo obrigatório ausente: ${req}`);
 }
 
@@ -36,7 +36,7 @@ for (const jsFile of collectJs('.')) {
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 check(sw.includes(`CACHE_PREFIX = '${SLUG}-'`), `sw.js sem CACHE_PREFIX '${SLUG}-'`);
-check(sw.includes(`CACHE_NAME = '${SLUG}-v2'`), `sw.js sem CACHE_NAME '${SLUG}-v2'`);
+check(sw.includes(`CACHE_NAME = '${SLUG}-v3'`), `sw.js sem CACHE_NAME '${SLUG}-v3'`);
 check(sw.includes('startsWith(CACHE_PREFIX)'), 'sw.js sem filtro por CACHE_PREFIX');
 check(!sw.includes('../'), 'sw.js não pode referenciar caminhos fora do app');
 

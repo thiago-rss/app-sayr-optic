@@ -62,6 +62,13 @@
         </select>
         <button id="btn-undo" type="button" disabled title="Desfazer (Ctrl/Cmd+Z)">Desfazer</button>
         <button id="btn-redo" type="button" disabled title="Refazer (Ctrl/Cmd+Shift+Z)">Refazer</button>
+        <button id="btn-flip-y" type="button" title="Inverter eixo de frequência">Inverter Altura</button>
+        <button id="btn-reverse-x" type="button" title="Reverter eixo de tempo">Reverter Tempo</button>
+        <button id="btn-export-pack" type="button">Salvar .sayrpack</button>
+        <label class="file-btn">
+          Abrir .sayrpack
+          <input id="inp-sayrpack" type="file" accept=".sayrpack,.json" hidden />
+        </label>
         <label class="file-btn">
           Importar SVG
           <input id="file-svg" type="file" accept=".svg,image/svg+xml" hidden />

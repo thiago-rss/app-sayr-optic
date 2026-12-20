@@ -74,6 +74,10 @@ const btnExportSvg = document.getElementById('btn-export-svg');
 const btnClear = document.getElementById('btn-clear');
 const btnUndo = document.getElementById('btn-undo');
 const btnRedo = document.getElementById('btn-redo');
+const btnFlipY = document.getElementById('btn-flip-y');
+const btnReverseX = document.getElementById('btn-reverse-x');
+const btnExportPack = document.getElementById('btn-export-pack');
+const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
 const selDemoPreset = document.getElementById('sel-demo-preset');
 const selTool = document.getElementById('sel-tool');
@@ -228,10 +232,9 @@ function tick(nowMs) {
     }
 
     if (state.playing) {
-      workletNode?.port.postMessage({
-        type: 'setPartials',
-        partials: evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS)
-      });
+      const partials = evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS);
+      workletNode?.port.postMessage({ type: 'setPartials', partials });
+      setStatus(`${partials.length}/${MAX_PARTIALS} parciais`);
     }
   }
 
@@ -258,7 +261,71 @@ selPlayMode.addEventListener('change', () => {
 btnUndo.addEventListener('click', undo);
 btnRedo.addEventListener('click', redo);
 
+btnFlipY.addEventListener('click', () => {
+  if (state.strokes.length === 0) return;
+  pushHistorySnapshot();
+  for (const s of state.strokes) {
+    for (const p of s.points) p.y = 1 - p.y;
+  }
+  setStatus('Altura invertida');
+});
+
+btnReverseX.addEventListener('click', () => {
+  if (state.strokes.length === 0) return;
+  pushHistorySnapshot();
+  for (const s of state.strokes) {
+    for (const p of s.points) p.x = 1 - p.x;
+    s.points.reverse();
+  }
+  setStatus('Tempo revertido');
+});
+
+btnExportPack.addEventListener('click', () => {
+  const pack = {
+    schema: 'sayrpack/v3',
+    app: APP_SLUG,
+    version: '0.4.0-beta',
+    durationSec: state.durationSec,
+    speed: state.speed,
+    playMode: state.playMode,
+    guide: state.guide,
+    layerGains: { ...state.layerGains },
+    strokes: cloneStrokes(state.strokes)
+  };
+  triggerBlobDownload(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }), 'sayr-optic-score.sayrpack');
+  setStatus('.sayrpack salvo');
+});
+
+inpSayrPack.addEventListener('change', async () => {
+  const file = inpSayrPack.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (parsed?.app !== APP_SLUG || !Array.isArray(parsed.strokes)) throw new Error('inválido');
+    pushHistorySnapshot();
+    state.strokes = cloneStrokes(parsed.strokes);
+    if (typeof parsed.durationSec === 'number') { state.durationSec = parsed.durationSec; rngDur.value = String(parsed.durationSec); valDur.textContent = `${parsed.durationSec}s`; }
+    if (typeof parsed.speed === 'number') { state.speed = parsed.speed; rngSpeed.value = String(parsed.speed); valSpeed.textContent = `${parsed.speed.toFixed(2)}x`; }
+    if (parsed.playMode) { state.playMode = parsed.playMode; selPlayMode.value = parsed.playMode; }
+    if (parsed.guide) { state.guide = parsed.guide; selGuide.value = parsed.guide; }
+    if (parsed.layerGains) {
+      state.layerGains = { ...state.layerGains, ...parsed.layerGains };
+      workletNode?.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+    }
+    setStatus('.sayrpack carregado');
+  } catch {
+    setStatus('.sayrpack inválido');
+  } finally {
+    inpSayrPack.value = '';
+  }
+});
+
 window.addEventListener('keydown', (ev) => {
+  if (ev.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
+    ev.preventDefault();
+    toggleAudio();
+    return;
+  }
   if (!(ev.metaKey || ev.ctrlKey)) return;
   const k = ev.key.toLowerCase();
   if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
