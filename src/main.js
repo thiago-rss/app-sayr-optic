@@ -79,6 +79,7 @@ const btnReverseX = document.getElementById('btn-reverse-x');
 const btnShiftDown = document.getElementById('btn-shift-down');
 const btnShiftUp = document.getElementById('btn-shift-up');
 const btnCanon = document.getElementById('btn-canon');
+const btnMirrorX = document.getElementById('btn-mirror-x');
 const btnExportPack = document.getElementById('btn-export-pack');
 const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
@@ -313,11 +314,24 @@ btnCanon?.addEventListener('click', () => {
   setStatus(`Cânone em 5ª (+${clones.length} traços)`);
 });
 
+btnMirrorX?.addEventListener('click', () => {
+  if (state.strokes.length === 0) return;
+  pushHistorySnapshot();
+  const mirrored = state.strokes.map((s) => ({
+    tool: s.tool,
+    timbre: s.timbre,
+    amp: s.amp ?? 1.0,
+    points: [...s.points].reverse().map((p) => ({ x: 1 - p.x, y: p.y }))
+  }));
+  state.strokes.push(...mirrored);
+  setStatus(`Espelho temporal (+${mirrored.length} traços)`);
+});
+
 btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.5.0-beta',
+    version: '0.6.0-beta',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -354,10 +368,12 @@ inpSayrPack.addEventListener('change', async () => {
 });
 
 window.addEventListener('keydown', (ev) => {
-  if (ev.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
-    ev.preventDefault();
-    toggleAudio();
-    return;
+  if (!['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
+    if (ev.code === 'Space') { ev.preventDefault(); toggleAudio(); return; }
+    const toolKeys = { '1': 'line', '2': 'bezier', '3': 'spray', '4': 'dot', '5': 'erase' };
+    if (toolKeys[ev.key]) { state.tool = toolKeys[ev.key]; selTool.value = state.tool; return; }
+    if (ev.key === '[') { shiftScoreOctaves(-1); return; }
+    if (ev.key === ']') { shiftScoreOctaves(1); return; }
   }
   if (!(ev.metaKey || ev.ctrlKey)) return;
   const k = ev.key.toLowerCase();
@@ -449,4 +465,4 @@ btnExportWav.addEventListener('click', () => {
 
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.5.0-beta pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.6.0-beta pronto.`);
