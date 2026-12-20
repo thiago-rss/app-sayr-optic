@@ -164,10 +164,10 @@ function initArcKnobs() {
     if (!input || wrap.dataset.knobBound === '1') continue;
     wrap.dataset.knobBound = '1';
 
-    const size = wrap.classList.contains('is-hero') ? 82 : wrap.classList.contains('is-mini') ? 48 : 62;
+    const size = wrap.classList.contains('is-hero') ? 76 : wrap.classList.contains('is-micro') ? 38 : wrap.classList.contains('is-mini') ? 44 : 56;
     const cx = size / 2;
     const cy = size / 2;
-    const r = (size / 2) - 6;
+    const r = (size / 2) - (wrap.classList.contains('is-micro') ? 4.5 : 5.5);
     const startDeg = 135;
     const sweepDeg = 270;
     const circumference = 2 * Math.PI * r;
@@ -186,7 +186,7 @@ function initArcKnobs() {
     // Track arc
     const track = svgEl('circle', {
       cx, cy, r,
-      fill: 'none', stroke: 'currentColor', 'stroke-width': wrap.classList.contains('is-hero') ? '4.2' : '3.2',
+      fill: 'none', stroke: 'currentColor', 'stroke-width': wrap.classList.contains('is-hero') ? '4' : wrap.classList.contains('is-micro') ? '2.6' : '3.1',
       'stroke-linecap': 'round',
       'stroke-dasharray': `${arcLen} ${circumference}`,
       transform: `rotate(${startDeg} ${cx} ${cy})`,
@@ -197,7 +197,7 @@ function initArcKnobs() {
     // Active luminous arc
     const fillArc = svgEl('circle', {
       cx, cy, r,
-      fill: 'none', stroke: 'var(--accent)', 'stroke-width': wrap.classList.contains('is-hero') ? '4.5' : '3.4',
+      fill: 'none', stroke: 'var(--accent)', 'stroke-width': wrap.classList.contains('is-hero') ? '4.2' : wrap.classList.contains('is-micro') ? '2.8' : '3.3',
       'stroke-linecap': 'round',
       'stroke-dasharray': `0 ${circumference}`,
       transform: `rotate(${startDeg} ${cx} ${cy})`,
@@ -206,7 +206,7 @@ function initArcKnobs() {
     svg.appendChild(fillArc);
 
     // Orbiting luminous orb indicator
-    const orb = svgEl('circle', { cx, cy: cy - r, r: wrap.classList.contains('is-hero') ? '3.6' : '2.8', class: 'knob-orb' });
+    const orb = svgEl('circle', { cx, cy: cy - r, r: wrap.classList.contains('is-hero') ? '3.4' : wrap.classList.contains('is-micro') ? '2.2' : '2.6', class: 'knob-orb' });
     svg.appendChild(orb);
 
     dial.appendChild(svg);
@@ -389,7 +389,7 @@ function buildMoreMenu() {
   z2.append(btnGuide);
 
   const z3 = el('div', { className: 'menu-zone menu-badge-zone' });
-  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR AUDIO LABS · DREAM EDITION v1.2'));
+  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR AUDIO LABS · DREAM EDITION v1.2.1'));
 
   pop.append(z1, z2, z3);
   document.body.appendChild(pop);
