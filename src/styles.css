@@ -51,7 +51,7 @@ html, body {
 
 .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-button, select {
+button, select, .file-btn {
   background: #1f2636;
   color: var(--text);
   border: 1px solid var(--border);
@@ -61,7 +61,22 @@ button, select {
   cursor: pointer;
 }
 
-button:hover { border-color: var(--accent); }
+button:hover, .file-btn:hover { border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.snap-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #1f2636;
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.snap-toggle input { accent-color: var(--accent); margin: 0; }
 
 .stage {
   display: grid;
@@ -84,7 +99,7 @@ button:hover { border-color: var(--accent); }
 
 .controls-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px 12px;
 }
 

@@ -12,7 +12,7 @@
   <header class="app-header" data-sayr-header>
     <div class="brand">
       <span class="app-title">Sayr Optic</span>
-      <span id="status-pill" class="status-pill">Desenhe no Canvas</span>
+      <span id="status-pill" class="status-pill">128 parciais</span>
     </div>
     <div class="header-actions">
       <button id="btn-audio-toggle" type="button">Tocar</button>
@@ -43,18 +43,40 @@
           <option value="microtonal">Guias: Microtonal 24-TET</option>
           <option value="free">Guias: Livre</option>
         </select>
+        <label class="snap-toggle">
+          <input id="chk-snap" type="checkbox" />
+          <span>Snap</span>
+        </label>
         <select id="sel-playmode" aria-label="Modo de reprodução">
           <option value="loop">Loop</option>
           <option value="linear">Linear</option>
           <option value="scrub">Scrub Manual</option>
         </select>
+        <button id="btn-undo" type="button" disabled title="Desfazer (Ctrl/Cmd+Z)">Desfazer</button>
+        <button id="btn-redo" type="button" disabled title="Refazer (Ctrl/Cmd+Shift+Z)">Refazer</button>
+        <label class="file-btn">
+          Importar SVG
+          <input id="file-svg" type="file" accept=".svg,image/svg+xml" hidden />
+        </label>
         <button id="btn-clear" type="button">Limpar</button>
       </div>
 
       <div class="controls-grid">
         <label class="ctrl">
-          <span>Duração da Partitura: <strong id="val-dur">10s</strong></span>
+          <span>Duração: <strong id="val-dur">10s</strong></span>
           <input id="rng-dur" type="range" min="4" max="30" step="1" value="10" />
+        </label>
+        <label class="ctrl">
+          <span>Âmbar (Senoide): <strong id="val-gain-sine">100%</strong></span>
+          <input id="rng-gain-sine" type="range" min="0" max="150" step="5" value="100" />
+        </label>
+        <label class="ctrl">
+          <span>Ciano (Ímpares): <strong id="val-gain-odd">100%</strong></span>
+          <input id="rng-gain-odd" type="range" min="0" max="150" step="5" value="100" />
+        </label>
+        <label class="ctrl">
+          <span>Violeta (Banda): <strong id="val-gain-noise">100%</strong></span>
+          <input id="rng-gain-noise" type="range" min="0" max="150" step="5" value="100" />
         </label>
       </div>
     </section>

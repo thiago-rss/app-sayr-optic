@@ -1,4 +1,4 @@
-const NUM_PARTIALS = 64;
+const NUM_PARTIALS = 128;
 
 class SayrOpticProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -10,12 +10,22 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     this.tgtAmp = new Float32Array(NUM_PARTIALS);
     this.timbre = new Uint8Array(NUM_PARTIALS);
     this.noiseState = new Float32Array(NUM_PARTIALS);
+    this.layerGains = new Float32Array([1.0, 1.0, 1.0]);
     this.port.onmessage = (ev) => this.handleMessage(ev.data);
   }
 
   handleMessage(msg) {
     if (!msg) return;
-    if (msg.type === 'ping') { this.port.postMessage({ type: 'pong', sampleRate }); return; }
+    if (msg.type === 'ping') {
+      this.port.postMessage({ type: 'pong', sampleRate, numPartials: NUM_PARTIALS });
+      return;
+    }
+    if (msg.type === 'setLayerGains' && msg.gains) {
+      if (Number.isFinite(msg.gains.sine)) this.layerGains[0] = Math.max(0, Math.min(1.5, msg.gains.sine));
+      if (Number.isFinite(msg.gains.odd)) this.layerGains[1] = Math.max(0, Math.min(1.5, msg.gains.odd));
+      if (Number.isFinite(msg.gains.noise)) this.layerGains[2] = Math.max(0, Math.min(1.5, msg.gains.noise));
+      return;
+    }
     if (msg.type === 'setPartials' && Array.isArray(msg.partials)) {
       const list = msg.partials;
       for (let p = 0; p < NUM_PARTIALS; p++) {
@@ -46,8 +56,10 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     if (outR !== outL) outR.fill(0);
 
     for (let p = 0; p < NUM_PARTIALS; p++) {
+      const mode = this.timbre[p];
+      const layerGain = this.layerGains[mode] ?? 1;
       const a0 = this.curAmp[p];
-      const a1 = this.tgtAmp[p];
+      const a1 = this.tgtAmp[p] * layerGain;
       if (a0 < 1e-5 && a1 < 1e-5) {
         this.curAmp[p] = 0;
         this.curFreq[p] = this.tgtFreq[p];
@@ -56,13 +68,12 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
 
       const dA = (a1 - a0) * invN;
       const dF = (this.tgtFreq[p] - this.curFreq[p]) * invN;
-      const mode = this.timbre[p];
       let phase = this.phases[p];
       let amp = a0;
       let freq = this.curFreq[p];
       let ns = this.noiseState[p];
 
-      const pan = Math.max(-0.7, Math.min(0.7, (Math.log2(freq / 55) / 7) * 1.4 - 0.7));
+      const pan = Math.max(-0.7, Math.min(0.7, (Math.log2(Math.max(55, freq) / 55) / 7) * 1.4 - 0.7));
       const gL = 0.5 - pan * 0.35;
       const gR = 0.5 + pan * 0.35;
 

@@ -1,10 +1,17 @@
 export const MIN_FREQ = 55;
 export const MAX_FREQ = 7040;
+export const MAX_PARTIALS = 128;
 
 export const TIMBRE_PALETTE = {
   sine: { label: 'Senoide Pura', color: '#e5a93c' },
   odd: { label: 'Harmônicos Ímpares', color: '#5bc0be' },
   noise: { label: 'Banda Estreita', color: '#d972ff' }
+};
+
+const COLOR_TO_TIMBRE = {
+  '#e5a93c': 'sine',
+  '#5bc0be': 'odd',
+  '#d972ff': 'noise'
 };
 
 export function yNormToFreq(yNorm) {
@@ -15,18 +22,57 @@ export function freqToYNorm(freq) {
   return 1 - Math.log2(Math.max(MIN_FREQ, Math.min(MAX_FREQ, freq)) / MIN_FREQ) / 7;
 }
 
-export function evaluateScoreAtTime(strokes, tNorm, maxPartials = 64) {
+export function snapYToGuide(yNorm, guide = 'free') {
+  const clamped = Math.max(0, Math.min(1, yNorm));
+  if (guide === 'harmonics') {
+    const f = yNormToFreq(clamped);
+    let bestF = 110;
+    let bestDist = Infinity;
+    for (let k = 1; k <= 64; k++) {
+      const hf = 110 * k;
+      if (hf > MAX_FREQ) break;
+      const dist = Math.abs(Math.log2(f / hf));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestF = hf;
+      }
+    }
+    if (Math.abs(Math.log2(f / 55)) < bestDist) bestF = 55;
+    return freqToYNorm(bestF);
+  }
+  if (guide === 'microtonal') {
+    const f = yNormToFreq(clamped);
+    const qStep = Math.round(Math.log2(f / MIN_FREQ) * 24);
+    const snappedF = Math.max(MIN_FREQ, Math.min(MAX_FREQ, MIN_FREQ * Math.pow(2, qStep / 24)));
+    return freqToYNorm(snappedF);
+  }
+  return clamped;
+}
+
+export function evaluateScoreAtTime(strokes, tNorm, maxPartials = MAX_PARTIALS, layerGains = null) {
   const partials = [];
   const hitWindow = 0.014;
 
+  const gainFor = (timbre) => {
+    if (!layerGains) return 1;
+    const g = layerGains[timbre];
+    return Number.isFinite(g) ? Math.max(0, Math.min(1.5, g)) : 1;
+  };
+
   for (const stroke of strokes) {
     if (!stroke.points || stroke.points.length === 0) continue;
+    const lg = gainFor(stroke.timbre);
+    if (lg <= 1e-4) continue;
 
     if (stroke.tool === 'dot') {
       const pt = stroke.points[0];
       const dt = Math.abs(tNorm - pt.x);
       if (dt <= 0.02) {
-        partials.push({ freq: yNormToFreq(pt.y), amp: 0.24 * (1 - dt / 0.02), timbre: stroke.timbre });
+        partials.push({
+          freq: yNormToFreq(pt.y),
+          amp: 0.24 * (1 - dt / 0.02) * lg,
+          timbre: stroke.timbre
+        });
       }
       continue;
     }
@@ -35,7 +81,11 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = 64) {
       for (const pt of stroke.points) {
         const dt = Math.abs(tNorm - pt.x);
         if (dt <= hitWindow) {
-          partials.push({ freq: yNormToFreq(pt.y), amp: 0.075 * (1 - dt / hitWindow), timbre: stroke.timbre });
+          partials.push({
+            freq: yNormToFreq(pt.y),
+            amp: 0.075 * (1 - dt / hitWindow) * lg,
+            timbre: stroke.timbre
+          });
           if (partials.length >= maxPartials) return partials;
         }
       }
@@ -52,7 +102,7 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = 64) {
         const span = maxX - minX;
         const u = span > 1e-6 ? (tNorm - a.x) / (b.x - a.x) : 0.5;
         const y = a.y + (b.y - a.y) * Math.max(0, Math.min(1, u));
-        partials.push({ freq: yNormToFreq(y), amp: 0.14, timbre: stroke.timbre });
+        partials.push({ freq: yNormToFreq(y), amp: 0.14 * lg, timbre: stroke.timbre });
         break;
       }
     }
@@ -62,23 +112,22 @@ export function evaluateScoreAtTime(strokes, tNorm, maxPartials = 64) {
   return partials.slice(0, maxPartials);
 }
 
-export function renderOpticScoreOffline(strokes, durationSec = 10, sampleRate = 48000) {
+export function renderOpticScoreOffline(strokes, durationSec = 10, sampleRate = 48000, layerGains = null) {
   const numFrames = Math.max(128, Math.floor(durationSec * sampleRate));
   const outL = new Float32Array(numFrames);
   const outR = new Float32Array(numFrames);
 
-  const NUM_PARTIALS = 64;
-  const phases = new Float64Array(NUM_PARTIALS);
-  const curFreq = new Float32Array(NUM_PARTIALS).fill(220);
-  const curAmp = new Float32Array(NUM_PARTIALS);
+  const phases = new Float64Array(MAX_PARTIALS);
+  const curFreq = new Float32Array(MAX_PARTIALS).fill(220);
+  const curAmp = new Float32Array(MAX_PARTIALS);
   const twoPiOverSr = (2 * Math.PI) / sampleRate;
   const blockSize = 128;
 
   for (let start = 0; start < numFrames; start += blockSize) {
     const n = Math.min(blockSize, numFrames - start);
-    const partials = evaluateScoreAtTime(strokes, start / numFrames, NUM_PARTIALS);
+    const partials = evaluateScoreAtTime(strokes, start / numFrames, MAX_PARTIALS, layerGains);
 
-    for (let p = 0; p < NUM_PARTIALS; p++) {
+    for (let p = 0; p < MAX_PARTIALS; p++) {
       const item = partials[p];
       const a0 = curAmp[p];
       const a1 = item ? item.amp : 0;
@@ -150,4 +199,79 @@ export function exportScoreToSvg(strokes, durationSec = 10, width = 1200, height
 
   lines.push('</svg>');
   return lines.join('\n');
+}
+
+export function parseScoreFromSvg(svgText) {
+  if (typeof svgText !== 'string' || !svgText.includes('<svg')) {
+    throw new Error('Arquivo SVG inválido.');
+  }
+
+  let width = 1200;
+  let height = 600;
+  const vbMatch = svgText.match(/viewBox\s*=\s*"([^"]+)"/i);
+  if (vbMatch) {
+    const parts = vbMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      width = parts[2];
+      height = parts[3];
+    }
+  }
+
+  let durationSec = 10;
+  const metaMatch = svgText.match(/<sayr-optic[^>]*durationSec\s*=\s*"([^"]+)"/i);
+  if (metaMatch && Number.isFinite(Number(metaMatch[1]))) {
+    durationSec = Math.max(4, Math.min(30, Number(metaMatch[1])));
+  }
+
+  const strokes = [];
+  const sprayByTimbre = { sine: [], odd: [], noise: [] };
+
+  const pathRegex = /<path\b([^>]*)\/>/gi;
+  let m;
+  while ((m = pathRegex.exec(svgText)) !== null) {
+    const attrs = m[1];
+    const dMatch = attrs.match(/\bd\s*=\s*"([^"]+)"/i);
+    if (!dMatch) continue;
+    const strokeMatch = attrs.match(/\bstroke\s*=\s*"([^"]+)"/i);
+    const timbre = COLOR_TO_TIMBRE[(strokeMatch?.[1] || '').toLowerCase()] || 'sine';
+
+    const points = [];
+    const coordRegex = /[ML]\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)/gi;
+    let cm;
+    while ((cm = coordRegex.exec(dMatch[1])) !== null) {
+      points.push({
+        x: Math.max(0, Math.min(1, Number(cm[1]) / width)),
+        y: Math.max(0, Math.min(1, Number(cm[2]) / height))
+      });
+    }
+    if (points.length >= 2) {
+      strokes.push({ tool: 'line', timbre, points });
+    }
+  }
+
+  const circleRegex = /<circle\b([^>]*)\/>/gi;
+  while ((m = circleRegex.exec(svgText)) !== null) {
+    const attrs = m[1];
+    const cx = Number(attrs.match(/\bcx\s*=\s*"([^"]+)"/i)?.[1]);
+    const cy = Number(attrs.match(/\bcy\s*=\s*"([^"]+)"/i)?.[1]);
+    const r = Number(attrs.match(/\br\s*=\s*"([^"]+)"/i)?.[1] ?? 6);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) continue;
+    const fillMatch = attrs.match(/\bfill\s*=\s*"([^"]+)"/i);
+    const timbre = COLOR_TO_TIMBRE[(fillMatch?.[1] || '').toLowerCase()] || 'sine';
+    const pt = {
+      x: Math.max(0, Math.min(1, cx / width)),
+      y: Math.max(0, Math.min(1, cy / height))
+    };
+    if (r >= 4) {
+      strokes.push({ tool: 'dot', timbre, points: [pt] });
+    } else {
+      sprayByTimbre[timbre].push(pt);
+    }
+  }
+
+  for (const [timbre, pts] of Object.entries(sprayByTimbre)) {
+    if (pts.length > 0) strokes.push({ tool: 'spray', timbre, points: pts });
+  }
+
+  return { durationSec, strokes };
 }

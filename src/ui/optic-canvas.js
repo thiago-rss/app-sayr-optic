@@ -1,4 +1,4 @@
-import { TIMBRE_PALETTE, freqToYNorm } from '../dsp/optic-score-model.js';
+import { TIMBRE_PALETTE, freqToYNorm, snapYToGuide } from '../dsp/optic-score-model.js';
 
 export class OpticCanvasView {
   constructor(canvas, getState, callbacks) {
@@ -8,26 +8,48 @@ export class OpticCanvasView {
     this.callbacks = callbacks;
     this.drawingStroke = null;
     this.bezierStart = null;
+    this.erasedDuringDrag = false;
     this.bindPointer();
   }
 
-  toNorm(ev) {
+  toNorm(ev, applySnap = false) {
     const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width))),
-      y: Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)))
-    };
+    const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+    let y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)));
+    if (applySnap) {
+      const st = this.getState();
+      if (st.snapToGuide && st.guide !== 'free') {
+        y = snapYToGuide(y, st.guide);
+      }
+    }
+    return { x, y };
   }
 
   bindPointer() {
     this.canvas.addEventListener('pointerdown', (ev) => {
       this.canvas.setPointerCapture(ev.pointerId);
-      const pt = this.toNorm(ev);
       const st = this.getState();
 
-      if (st.playMode === 'scrub') { this.callbacks.onScrub?.(pt.x); return; }
-      if (st.tool === 'erase') { this.eraseNear(pt); return; }
-      if (st.tool === 'dot') { st.strokes.push({ tool: 'dot', timbre: st.timbre, points: [pt] }); return; }
+      if (st.playMode === 'scrub') {
+        this.callbacks.onScrub?.(this.toNorm(ev, false).x);
+        return;
+      }
+
+      if (st.tool === 'erase') {
+        const pt = this.toNorm(ev, false);
+        this.erasedDuringDrag = false;
+        this.eraseNear(pt, true);
+        return;
+      }
+
+      const pt = this.toNorm(ev, true);
+      this.callbacks.onBeforeMutate?.();
+
+      if (st.tool === 'dot') {
+        st.strokes.push({ tool: 'dot', timbre: st.timbre, points: [pt] });
+        this.callbacks.onMutated?.();
+        return;
+      }
       if (st.tool === 'bezier') {
         this.bezierStart = pt;
         this.drawingStroke = { tool: 'bezier', timbre: st.timbre, points: [pt, pt] };
@@ -40,12 +62,19 @@ export class OpticCanvasView {
     });
 
     this.canvas.addEventListener('pointermove', (ev) => {
-      const pt = this.toNorm(ev);
       const st = this.getState();
 
-      if (st.playMode === 'scrub' && ev.buttons > 0) { this.callbacks.onScrub?.(pt.x); return; }
-      if (st.tool === 'erase' && ev.buttons > 0) { this.eraseNear(pt); return; }
+      if (st.playMode === 'scrub' && ev.buttons > 0) {
+        this.callbacks.onScrub?.(this.toNorm(ev, false).x);
+        return;
+      }
+      if (st.tool === 'erase' && ev.buttons > 0) {
+        this.eraseNear(this.toNorm(ev, false), !this.erasedDuringDrag);
+        return;
+      }
       if (!this.drawingStroke) return;
+
+      const pt = this.toNorm(ev, this.drawingStroke.tool !== 'spray');
 
       if (this.drawingStroke.tool === 'bezier' && this.bezierStart) {
         const p0 = this.bezierStart;
@@ -73,14 +102,27 @@ export class OpticCanvasView {
       }
     });
 
-    const end = () => { this.drawingStroke = null; this.bezierStart = null; };
+    const end = () => {
+      if (this.drawingStroke || this.erasedDuringDrag) {
+        this.callbacks.onMutated?.();
+      }
+      this.drawingStroke = null;
+      this.bezierStart = null;
+      this.erasedDuringDrag = false;
+    };
     this.canvas.addEventListener('pointerup', end);
     this.canvas.addEventListener('pointercancel', end);
   }
 
-  eraseNear(pt) {
+  eraseNear(pt, pushHistory) {
     const st = this.getState();
-    st.strokes = st.strokes.filter((s) => !s.points.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 0.035));
+    const beforeLen = st.strokes.length;
+    const filtered = st.strokes.filter((s) => !s.points.some((p) => Math.hypot(p.x - pt.x, p.y - pt.y) < 0.035));
+    if (filtered.length !== beforeLen) {
+      if (pushHistory) this.callbacks.onBeforeMutate?.();
+      st.strokes = filtered;
+      this.erasedDuringDrag = true;
+    }
   }
 
   draw() {
@@ -121,6 +163,8 @@ export class OpticCanvasView {
 
     for (const stroke of st.strokes) {
       const color = TIMBRE_PALETTE[stroke.timbre]?.color || '#e5a93c';
+      const layerGain = st.layerGains?.[stroke.timbre] ?? 1;
+      ctx.globalAlpha = Math.max(0.18, Math.min(1, layerGain));
       if (stroke.tool === 'dot' || stroke.tool === 'spray') {
         const r = stroke.tool === 'dot' ? 5 : 2;
         ctx.fillStyle = color;
@@ -140,6 +184,7 @@ export class OpticCanvasView {
         ctx.stroke();
       }
     }
+    ctx.globalAlpha = 1;
 
     const playX = st.playhead * w;
     ctx.strokeStyle = 'rgba(238,241,247,0.85)';
