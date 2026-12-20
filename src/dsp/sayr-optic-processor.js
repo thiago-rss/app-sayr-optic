@@ -11,6 +11,7 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     this.timbre = new Uint8Array(NUM_PARTIALS);
     this.noiseState = new Float32Array(NUM_PARTIALS);
     this.layerGains = new Float32Array([1.0, 1.0, 1.0]);
+    this.smoothing = 0.25;
     this.port.onmessage = (ev) => this.handleMessage(ev.data);
   }
 
@@ -18,6 +19,10 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     if (!msg) return;
     if (msg.type === 'ping') {
       this.port.postMessage({ type: 'pong', sampleRate, numPartials: NUM_PARTIALS });
+      return;
+    }
+    if (msg.type === 'setSmoothing' && Number.isFinite(msg.value)) {
+      this.smoothing = Math.max(0, Math.min(0.92, msg.value));
       return;
     }
     if (msg.type === 'setLayerGains' && msg.gains) {
@@ -59,7 +64,8 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
       const mode = this.timbre[p];
       const layerGain = this.layerGains[mode] ?? 1;
       const a0 = this.curAmp[p];
-      const a1 = this.tgtAmp[p] * layerGain;
+      const rawTarget = this.tgtAmp[p] * layerGain;
+      const a1 = a0 + (rawTarget - a0) * (1 - this.smoothing * 0.92);
       if (a0 < 1e-5 && a1 < 1e-5) {
         this.curAmp[p] = 0;
         this.curFreq[p] = this.tgtFreq[p];

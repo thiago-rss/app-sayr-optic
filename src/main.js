@@ -26,6 +26,7 @@ const state = {
   playDir: 1,
   speed: 1.0,
   brushAmp: 1.0,
+  smoothing: 0.25,
   tool: 'line',
   timbre: 'sine',
   guide: 'harmonics',
@@ -81,6 +82,7 @@ const btnShiftDown = document.getElementById('btn-shift-down');
 const btnShiftUp = document.getElementById('btn-shift-up');
 const btnCanon = document.getElementById('btn-canon');
 const btnMirrorX = document.getElementById('btn-mirror-x');
+const btnGenChord = document.getElementById('btn-gen-chord');
 const btnExportPack = document.getElementById('btn-export-pack');
 const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
@@ -95,6 +97,8 @@ const rngDur = document.getElementById('rng-dur');
 const valDur = document.getElementById('val-dur');
 const rngSpeed = document.getElementById('rng-speed');
 const valSpeed = document.getElementById('val-speed');
+const rngSmooth = document.getElementById('rng-smooth');
+const valSmooth = document.getElementById('val-smooth');
 const rngBrushAmp = document.getElementById('rng-brush-amp');
 const valBrushAmp = document.getElementById('val-brush-amp');
 const rngGainSine = document.getElementById('rng-gain-sine');
@@ -152,6 +156,7 @@ async function ensureAudio() {
     });
     workletNode.connect(audioCtx.destination);
     workletNode.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+    workletNode.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
   }
   if (audioCtx.state !== 'running') await audioCtx.resume();
 }
@@ -349,11 +354,36 @@ btnMirrorX?.addEventListener('click', () => {
   setStatus(`Espelho temporal (+${mirrored.length} traços)`);
 });
 
+btnGenChord?.addEventListener('click', () => {
+  pushHistorySnapshot();
+  const baseF = 110;
+  const ratios = [1, 2, 3, 4, 5, 6];
+  const timbres = ['sine', 'sine', 'odd', 'sine', 'odd', 'noise'];
+  state.strokes = ratios.map((r, i) => {
+    const y = 1 - Math.log2((baseF * r) / 55) / 7;
+    const clampedY = Math.max(0.05, Math.min(0.95, y));
+    return {
+      tool: 'line',
+      timbre: timbres[i],
+      amp: Number((1.0 / (1 + i * 0.22)).toFixed(2)),
+      points: [{ x: 0.06 + i * 0.03, y: clampedY }, { x: 0.5, y: Math.max(0.04, clampedY - 0.015) }, { x: 0.94, y: clampedY }]
+    };
+  });
+  setStatus('Série harmônica gerada (6 parciais)');
+});
+
+rngSmooth?.addEventListener('input', () => {
+  const pct = Number(rngSmooth.value) || 0;
+  state.smoothing = pct / 100;
+  if (valSmooth) valSmooth.textContent = `${pct}%`;
+  workletNode?.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
+});
+
 btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '0.7.0-beta',
+    version: '0.8.0-beta',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
@@ -487,4 +517,4 @@ btnExportWav.addEventListener('click', () => {
 
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v0.7.0-beta pronto.`);
+console.info(`[${APP_SLUG}] standalone v0.8.0-beta pronto.`);
