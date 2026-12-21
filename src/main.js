@@ -15,7 +15,7 @@ import {
   SayrSyncBridge,
   mountStudioPerformanceBar
 } from './core/sayr-studio-bridge.js';
-import { Binaural3DStage, LiveAudioInput, exportSfzBundle, mountWave4SuiteBridge } from './core/sayr-wave4-engine.js';
+import { Binaural3DStage, LiveAudioInput, exportSfzBundle, mountWave4SuiteBridge, quantizeFreqToScalaTable } from './core/sayr-wave4-engine.js';
 
 const APP_SLUG = 'sayr-optic';
 const SESSION_KEY = 'sayr-optic:session:v1';
@@ -49,6 +49,8 @@ const state = {
   snapToGuide: false,
   durationSec: 10,
   playhead: 0,
+  customTuningTable: null,
+  customTuningName: null,
   layerGains: { sine: 1, odd: 1, noise: 1 },
   strokes: [
     {
@@ -385,10 +387,11 @@ const canvasView = new OpticCanvasView(
     onScrub: async (xNorm) => {
       state.playhead = xNorm;
       await ensureAudio();
-      workletNode?.port.postMessage({
-        type: 'setPartials',
-        partials: evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS)
-      });
+      const rawPartials = evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS);
+      const partials = state.customTuningTable
+        ? rawPartials.map((p) => ({ ...p, freq: quantizeFreqToScalaTable(p.freq, state.customTuningTable) }))
+        : rawPartials;
+      workletNode?.port.postMessage({ type: 'setPartials', partials });
     }
   }
 );
@@ -418,9 +421,12 @@ function tick(nowMs) {
     }
 
     if (state.playing) {
-      const partials = evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS);
+      const rawPartials = evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS);
+      const partials = state.customTuningTable
+        ? rawPartials.map((p) => ({ ...p, freq: quantizeFreqToScalaTable(p.freq, state.customTuningTable) }))
+        : rawPartials;
       workletNode?.port.postMessage({ type: 'setPartials', partials });
-      setStatus(`${partials.length}/${MAX_PARTIALS} parciais`);
+      setStatus(`${partials.length}/${MAX_PARTIALS} parciais${state.customTuningName ? ` · ${state.customTuningName}` : ''}`);
     }
   }
 
@@ -1170,5 +1176,34 @@ mountWave4SuiteBridge({
   },
   onThemeSync: (themeId) => {
     document.documentElement.dataset.theme = themeId;
+  },
+  onTuningSync: (msg) => {
+    if (Array.isArray(msg.tableHz) && msg.tableHz.length === 128) {
+      state.customTuningTable = msg.tableHz;
+      state.customTuningName = msg.name || 'Scala';
+      setStatus(`Afinação Scala: ${state.customTuningName}`);
+    }
+  },
+  onBleMidi: async (events) => {
+    await ensureAudio();
+    for (const ev of events) {
+      if (ev.kind === 'noteon') {
+        const freq = state.customTuningTable
+          ? state.customTuningTable[Math.max(0, Math.min(127, ev.note))]
+          : 440 * Math.pow(2, (ev.note - 69) / 12);
+        workletNode?.port.postMessage({
+          type: 'setPartials',
+          partials: [{ freq, amp: Math.max(0.15, (ev.velocity || 0.7) * 0.35), timbre: state.timbre || 'sine', pan: 0, vibrato: 0.12 }]
+        });
+        setStatus(`BLE MIDI ${Math.round(freq)} Hz`);
+      } else if (ev.kind === 'noteoff' && !state.playing) {
+        workletNode?.port.postMessage({ type: 'silence' });
+      } else if (ev.kind === 'cc' && (ev.cc === 1 || ev.cc === 74)) {
+        state.inkLife = Math.max(0, Math.min(1, ev.value || 0));
+        if (rngInkLife) rngInkLife.value = String(Math.round(state.inkLife * 100));
+        if (valInkLife) valInkLife.textContent = `${Math.round(state.inkLife * 100)}%`;
+        workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
+      }
+    }
   }
 });

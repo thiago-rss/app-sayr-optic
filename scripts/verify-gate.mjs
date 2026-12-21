@@ -36,7 +36,7 @@ for (const jsFile of collectJs('.')) {
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 check(sw.includes(`CACHE_PREFIX = '${SLUG}-'`), `sw.js sem CACHE_PREFIX '${SLUG}-'`);
-check(sw.includes(`CACHE_NAME = '${SLUG}-v21'`), `sw.js sem CACHE_NAME '${SLUG}-v21'`);
+check(sw.includes(`CACHE_NAME = '${SLUG}-v22'`), `sw.js sem CACHE_NAME '${SLUG}-v22'`);
 check(sw.includes('startsWith(CACHE_PREFIX)'), 'sw.js sem filtro por CACHE_PREFIX');
 check(!sw.includes('../'), 'sw.js não pode referenciar caminhos fora do app');
 

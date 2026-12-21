@@ -278,6 +278,24 @@ export function exportSfzBundle({
   return { wavName, sfzName, instName };
 }
 
+export function quantizeFreqToScalaTable(freqHz, tableHz) {
+  if (!Number.isFinite(freqHz) || freqHz <= 0 || !Array.isArray(tableHz) || tableHz.length === 0) {
+    return freqHz;
+  }
+  let best = tableHz[0];
+  let bestDiff = Math.abs(freqHz - best);
+  for (let i = 1; i < tableHz.length; i++) {
+    const candidate = tableHz[i];
+    if (!Number.isFinite(candidate) || candidate <= 0) continue;
+    const diff = Math.abs(freqHz - candidate);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
 export function mountWave4SuiteBridge({
   appSlug,
   onToggleLiveIn,
@@ -288,6 +306,8 @@ export function mountWave4SuiteBridge({
   onBinauralUpdate,
   onSetlistRecall,
   onThemeSync,
+  onTuningSync,
+  onBleMidi,
   liveInLabel = '🎙 Live In',
   sfzLabel = '📦 SFZ/Stems'
 }) {
@@ -354,6 +374,10 @@ export function mountWave4SuiteBridge({
         if (!msg.targets || msg.targets[appSlug]) onSetlistRecall?.(msg.targets ? msg.targets[appSlug] : msg);
       } else if (msg.type === 'theme-sync' && msg.theme) {
         onThemeSync?.(msg.theme);
+      } else if (msg.type === 'tuning-sync' && Array.isArray(msg.tableHz)) {
+        onTuningSync?.(msg);
+      } else if (msg.type === 'ble-midi' && Array.isArray(msg.events)) {
+        onBleMidi?.(msg.events, msg);
       }
     });
   }
