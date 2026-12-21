@@ -24,7 +24,7 @@
         <button id="btn-audio-toggle" type="button" class="btn-primary">▶ Sintetizar Luz</button>
         <button id="btn-export" type="button" class="btn-sigil">Render WAV</button>
       </div>
-      
+
       <div class="utility-cluster">
         <button id="btn-stage-focus" type="button" class="icon-btn" title="Modo Foco (F)" aria-label="Modo Foco"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
         <button id="btn-help-modal" type="button" class="icon-btn" title="Guia Rápido (?)" aria-label="Guia Rápido"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg></button>
@@ -39,12 +39,21 @@
         <span class="recipe-hud-tag">✦ Prismas</span>
         <button type="button" class="recipe-chip" data-quick-demo="harmonic-gliss">Glissando</button>
         <button type="button" class="recipe-chip" data-quick-demo="spectral-cloud">Nuvem 3D</button>
-        <button type="button" class="recipe-chip" data-quick-demo="microtonal-weave">Trama 24-TET</button>
+        <button type="button" class="recipe-chip" data-quick-demo="aurora-ribbons">Aurora Viva</button>
         <select id="sel-demo-preset" aria-label="Presets de demonstração">
-          <option value="">Receitas…</option>
-          <option value="harmonic-gliss">Glissando Harmônico</option>
-          <option value="spectral-cloud">Nuvem Espectral</option>
-          <option value="microtonal-weave">Trama Microtonal 24-TET</option>
+          <option value="">12 Artefatos…</option>
+          <option value="harmonic-gliss">1. Glissando Harmônico</option>
+          <option value="spectral-cloud">2. Nuvem Espectral (3 Camadas)</option>
+          <option value="microtonal-weave">3. Trama Microtonal 24-TET</option>
+          <option value="hijaz-prism">4. Prisma Hijaz 24-TET</option>
+          <option value="cathedral-organ">5. Órgão de Catedral Harmônico</option>
+          <option value="aurora-ribbons">6. Fitas de Aurora (Vida Orgânica)</option>
+          <option value="kaleido-canon">7. Cânone Caleidoscópico</option>
+          <option value="obsidian-choir">8. Coro de Obsidiana</option>
+          <option value="swarm-glimmer">9. Enxame Cintilante</option>
+          <option value="bayati-veil">10. Véu Bayati Microtonal</option>
+          <option value="pulsar-lattice">11. Rede de Pulsares</option>
+          <option value="solstice-swell">12. Maré do Solstício</option>
         </select>
         <select id="sel-optic-sample" aria-label="Amostra WAV de referência">
           <option value="">WAV Ref.…</option>
@@ -108,6 +117,9 @@
           <button id="btn-edit-quantize" type="button">Quantizar</button>
           <button id="btn-edit-dup" type="button">Duplicar</button>
           <button id="btn-edit-flip" type="button">Inverter</button>
+          <button id="btn-edit-echo" type="button" title="Adicionar 3 ecos espectrais">Eco</button>
+          <button id="btn-edit-retro" type="button" title="Retrógrado temporal do traço">Retrógrado</button>
+          <button id="btn-edit-harm24" type="button" title="Harmonizar em 24-TET">Harm 24</button>
           <button id="btn-edit-del" type="button" class="btn-danger">Apagar</button>
         </div>
         </aside>
@@ -130,6 +142,7 @@
           <label class="dream-knob is-micro" data-label="Duração"><strong id="val-dur">10s</strong><input id="rng-dur" type="range" min="4" max="30" step="1" value="10" /><span class="knob-label">Dur</span></label>
           <label class="dream-knob is-micro" data-label="Velocidade"><strong id="val-speed">1.0×</strong><input id="rng-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" /><span class="knob-label">Vel</span></label>
           <label class="dream-knob is-micro" data-label="Suavizar"><strong id="val-smooth">25%</strong><input id="rng-smooth" type="range" min="0" max="90" step="5" value="25" /><span class="knob-label">Suav</span></label>
+          <label class="dream-knob is-micro" data-label="Vida Orgânica"><strong id="val-ink-life">25%</strong><input id="rng-ink-life" type="range" min="0" max="100" step="5" value="25" /><span class="knob-label">Vida</span></label>
         </div>
 
         <div class="row-wrap">
@@ -149,10 +162,11 @@
 
   <aside id="drawer-optic-io" class="dream-drawer" hidden>
     <div class="pop-head">
-      <span class="pop-title">✦ SVG, PNG &amp; .sayrpack</span>
+      <span class="pop-title">✦ Imagem, SVG, PNG &amp; .sayrpack</span>
       <button type="button" class="icon-btn-sm" data-drawer-close aria-label="Fechar">×</button>
     </div>
     <div class="row-wrap">
+      <label class="file-btn">Imagem → Partitura<input id="file-image-score" type="file" accept="image/png,image/jpeg,image/webp" hidden /></label>
       <button id="btn-export-png" type="button">Exportar PNG</button>
       <button id="btn-export-svg" type="button">Exportar SVG</button>
       <label class="file-btn">Importar SVG<input id="file-svg" type="file" accept=".svg,image/svg+xml" hidden /></label>

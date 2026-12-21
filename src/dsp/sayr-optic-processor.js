@@ -12,8 +12,13 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     this.vibrato = new Float32Array(NUM_PARTIALS);
     this.timbre = new Uint8Array(NUM_PARTIALS);
     this.noiseState = new Float32Array(NUM_PARTIALS);
+    this.lifePhase = new Float32Array(NUM_PARTIALS);
+    for (let p = 0; p < NUM_PARTIALS; p++) {
+      this.lifePhase[p] = (p * 1.61803398875) % 6.28318530718;
+    }
     this.layerGains = new Float32Array([1.0, 1.0, 1.0]);
     this.smoothing = 0.25;
+    this.inkLife = 0.25;
     this.vibPhase = 0;
     this.port.onmessage = (ev) => this.handleMessage(ev.data);
   }
@@ -26,6 +31,10 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     }
     if (msg.type === 'setSmoothing' && Number.isFinite(msg.value)) {
       this.smoothing = Math.max(0, Math.min(0.92, msg.value));
+      return;
+    }
+    if (msg.type === 'setInkLife' && Number.isFinite(msg.value)) {
+      this.inkLife = Math.max(0, Math.min(1, msg.value));
       return;
     }
     if (msg.type === 'setLayerGains' && msg.gains) {
@@ -61,8 +70,10 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
     const n = outL.length;
     const invN = 1 / n;
     const twoPiOverSr = (2 * Math.PI) / sampleRate;
+    const blockSec = n / sampleRate;
     this.vibPhase = (this.vibPhase + 5.6 * twoPiOverSr * n) % 6.28318530718;
     const vibLfo = Math.sin(this.vibPhase);
+    const life = this.inkLife;
 
     outL.fill(0);
     if (outR !== outL) outR.fill(0);
@@ -71,7 +82,18 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
       const mode = this.timbre[p];
       const layerGain = this.layerGains[mode] ?? 1;
       const a0 = this.curAmp[p];
-      const rawTarget = this.tgtAmp[p] * layerGain;
+
+      let lifeAmpMod = 1;
+      let lifeFreqMod = 1;
+      if (life > 0.005) {
+        const rate = 0.32 + (p % 11) * 0.13;
+        const lp = (this.lifePhase[p] + rate * 6.28318530718 * blockSec) % 6.28318530718;
+        this.lifePhase[p] = lp;
+        lifeFreqMod = 1 + Math.sin(lp) * life * 0.015;
+        lifeAmpMod = 1 + Math.cos(lp * 0.73) * life * 0.24;
+      }
+
+      const rawTarget = this.tgtAmp[p] * layerGain * lifeAmpMod;
       const a1 = a0 + (rawTarget - a0) * (1 - this.smoothing * 0.92);
       if (a0 < 1e-5 && a1 < 1e-5) {
         this.curAmp[p] = 0;
@@ -81,7 +103,7 @@ class SayrOpticProcessor extends AudioWorkletProcessor {
 
       const dA = (a1 - a0) * invN;
       const vibMod = 1 + this.vibrato[p] * 0.035 * vibLfo;
-      const targetF = this.tgtFreq[p] * vibMod;
+      const targetF = this.tgtFreq[p] * vibMod * lifeFreqMod;
       const dF = (targetF - this.curFreq[p]) * invN;
       let phase = this.phases[p];
       let amp = a0;

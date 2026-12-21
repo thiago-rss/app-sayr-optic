@@ -10,10 +10,16 @@ import {
 } from './dsp/optic-score-model.js';
 import { OPTIC_DEMO_PRESETS } from './dsp/optic-demo-presets.js';
 import { OpticCanvasView } from './ui/optic-canvas.js';
+import {
+  MasterWavRecorder,
+  SayrSyncBridge,
+  mountStudioPerformanceBar
+} from './core/sayr-studio-bridge.js';
 
 const APP_SLUG = 'sayr-optic';
 const SESSION_KEY = 'sayr-optic:session:v1';
-const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('sayr-sync-v1') : null;
+const syncBridge = new SayrSyncBridge(APP_SLUG);
+const masterRecorder = new MasterWavRecorder(APP_SLUG);
 let sessionSaveTimer = null;
 const MAX_HISTORY = 40;
 
@@ -32,6 +38,7 @@ const state = {
   speed: 1.0,
   brushAmp: 1.0,
   smoothing: 0.25,
+  inkLife: 0.25,
   tool: 'edit',
   selectedIndex: 0,
   timbre: 'sine',
@@ -96,6 +103,7 @@ const btnGenChord = document.getElementById('btn-gen-chord');
 const btnExportPack = document.getElementById('btn-export-pack');
 const inpSayrPack = document.getElementById('inp-sayrpack');
 const fileSvg = document.getElementById('file-svg');
+const fileImageScore = document.getElementById('file-image-score');
 const selDemoPreset = document.getElementById('sel-demo-preset');
 const selOpticSample = document.getElementById('sel-optic-sample');
 const toolButtons = Array.from(document.querySelectorAll('#tool-pills button[data-tool]'));
@@ -109,6 +117,8 @@ const rngSpeed = document.getElementById('rng-speed');
 const valSpeed = document.getElementById('val-speed');
 const rngSmooth = document.getElementById('rng-smooth');
 const valSmooth = document.getElementById('val-smooth');
+const rngInkLife = document.getElementById('rng-ink-life');
+const valInkLife = document.getElementById('val-ink-life');
 const rngBrushAmp = document.getElementById('rng-brush-amp');
 const valBrushAmp = document.getElementById('val-brush-amp');
 const rngGainSine = document.getElementById('rng-gain-sine');
@@ -128,6 +138,9 @@ const valEditVib = document.getElementById('val-edit-vib');
 const btnEditQuantize = document.getElementById('btn-edit-quantize');
 const btnEditDup = document.getElementById('btn-edit-dup');
 const btnEditFlip = document.getElementById('btn-edit-flip');
+const btnEditEcho = document.getElementById('btn-edit-echo');
+const btnEditRetro = document.getElementById('btn-edit-retro');
+const btnEditHarm24 = document.getElementById('btn-edit-harm24');
 const btnEditDel = document.getElementById('btn-edit-del');
 
 function setTool(toolId) {
@@ -182,7 +195,8 @@ function saveSessionDebounced() {
         playMode: state.playMode,
         guide: state.guide,
         layerGains: state.layerGains,
-        smoothing: state.smoothing
+        smoothing: state.smoothing,
+        inkLife: state.inkLife
       }));
     } catch { /* ignore */ }
   }, 250);
@@ -205,7 +219,7 @@ function restoreSession() {
     if (typeof saved?.speed === 'number' && Number.isFinite(saved.speed)) {
       state.speed = saved.speed;
       rngSpeed.value = String(saved.speed);
-      valSpeed.textContent = `${saved.speed.toFixed(2)}x`;
+      valSpeed.textContent = `${saved.speed.toFixed(2)}×`;
     }
     if (saved?.playMode) { state.playMode = saved.playMode; selPlayMode.value = saved.playMode; }
     if (saved?.guide) { state.guide = saved.guide; selGuide.value = saved.guide; }
@@ -222,6 +236,11 @@ function restoreSession() {
       state.smoothing = Math.max(0, Math.min(1, saved.smoothing));
       if (rngSmooth) rngSmooth.value = String(Math.round(state.smoothing * 100));
       if (valSmooth) valSmooth.textContent = `${Math.round(state.smoothing * 100)}%`;
+    }
+    if (typeof saved?.inkLife === 'number' && Number.isFinite(saved.inkLife)) {
+      state.inkLife = Math.max(0, Math.min(1, saved.inkLife));
+      if (rngInkLife) rngInkLife.value = String(Math.round(state.inkLife * 100));
+      if (valInkLife) valInkLife.textContent = `${Math.round(state.inkLife * 100)}%`;
     }
   } catch { /* ignore */ }
 }
@@ -278,8 +297,10 @@ async function ensureAudio() {
       numberOfOutputs: 1, outputChannelCount: [2]
     });
     workletNode.connect(audioCtx.destination);
+    await masterRecorder.attach(audioCtx, workletNode);
     workletNode.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
     workletNode.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
+    workletNode.port.postMessage({ type: 'setInkLife', value: state.inkLife });
   }
   if (audioCtx.state !== 'running') await audioCtx.resume();
 }
@@ -287,7 +308,7 @@ async function ensureAudio() {
 async function toggleAudio() {
   await ensureAudio();
   state.playing = !state.playing;
-  btnAudio.textContent = state.playing ? 'Pausar' : 'Tocar';
+  btnAudio.textContent = state.playing ? '❚❚ Pausar' : '▶ Sintetizar Luz';
   setStatus(state.playing ? 'Lendo partitura' : 'Pausado');
   if (!state.playing) workletNode?.port.postMessage({ type: 'silence' });
 }
@@ -310,7 +331,12 @@ async function applyDemoPreset(presetId) {
   valDur.textContent = `${preset.durationSec}s`;
   state.speed = preset.speed;
   rngSpeed.value = String(preset.speed);
-  valSpeed.textContent = `${preset.speed.toFixed(2)}x`;
+  valSpeed.textContent = `${preset.speed.toFixed(2)}×`;
+  if (typeof preset.inkLife === 'number') {
+    state.inkLife = preset.inkLife;
+    if (rngInkLife) rngInkLife.value = String(Math.round(preset.inkLife * 100));
+    if (valInkLife) valInkLife.textContent = `${Math.round(preset.inkLife * 100)}%`;
+  }
   state.layerGains = { ...preset.layerGains };
   rngGainSine.value = String(Math.round(state.layerGains.sine * 100));
   valGainSine.textContent = `${rngGainSine.value}%`;
@@ -321,10 +347,10 @@ async function applyDemoPreset(presetId) {
 
   await ensureAudio();
   workletNode?.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+  workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
   state.playing = true;
-  btnAudio.textContent = 'Pausar';
-  setStatus(`Demo: ${presetId}`);
-  syncChannel?.postMessage({ source: APP_SLUG, type: 'preset', presetId });
+  btnAudio.textContent = '❚❚ Pausar';
+  setStatus(`Artefato: ${preset.label}`);
 }
 
 const canvasView = new OpticCanvasView(
@@ -381,7 +407,7 @@ function tick(nowMs) {
         else {
           state.playhead = 0;
           state.playing = false;
-          btnAudio.textContent = 'Tocar';
+          btnAudio.textContent = '▶ Sintetizar Luz';
           workletNode?.port.postMessage({ type: 'silence' });
           setStatus('Fim da partitura');
         }
@@ -397,6 +423,95 @@ function tick(nowMs) {
 
   canvasView.draw();
   requestAnimationFrame(tick);
+}
+
+// ── Onda 2: Imagem (PNG/JPG/WEBP) → Partitura Espectral Editável ──
+async function extractStrokesFromImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Falha ao decodificar imagem'));
+      el.src = url;
+    });
+    const W = 72;
+    const H = 56;
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const ctx = off.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, W, H);
+    const { data } = ctx.getImageData(0, 0, W, H);
+
+    // Extrai até 5 cristas luminosas por coluna e encadeia em traços editáveis
+    const tracks = [];
+    const maxTracks = 5;
+    for (let x = 0; x < W; x++) {
+      const peaks = [];
+      for (let y = 2; y < H - 2; y++) {
+        const idx = (y * W + x) * 4;
+        const r = data[idx] / 255;
+        const g = data[idx + 1] / 255;
+        const b = data[idx + 2] / 255;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum < 0.28) continue;
+        const upIdx = ((y - 1) * W + x) * 4;
+        const dnIdx = ((y + 1) * W + x) * 4;
+        const lumUp = (0.299 * data[upIdx] + 0.587 * data[upIdx + 1] + 0.114 * data[upIdx + 2]) / 255;
+        const lumDn = (0.299 * data[dnIdx] + 0.587 * data[dnIdx + 1] + 0.114 * data[dnIdx + 2]) / 255;
+        if (lum >= lumUp && lum >= lumDn) {
+          const timbre = b > r * 1.15 && b > g ? 'noise' : g > r * 1.05 ? 'odd' : 'sine';
+          peaks.push({ yNorm: y / (H - 1), lum, timbre });
+        }
+      }
+      peaks.sort((a, b) => b.lum - a.lum);
+      const topPeaks = peaks.slice(0, maxTracks);
+      const xNorm = 0.04 + (x / (W - 1)) * 0.92;
+
+      for (const pk of topPeaks) {
+        let matched = null;
+        let bestDist = 0.085;
+        for (const tr of tracks) {
+          if (x - tr.lastCol > 2) continue;
+          const lastPt = tr.points[tr.points.length - 1];
+          const d = Math.abs(lastPt.y - pk.yNorm);
+          if (d < bestDist) { bestDist = d; matched = tr; }
+        }
+        if (matched) {
+          matched.points.push({ x: Number(xNorm.toFixed(4)), y: Number(pk.yNorm.toFixed(4)) });
+          matched.lastCol = x;
+          matched.lumSum += pk.lum;
+        } else {
+          tracks.push({
+            tool: 'line',
+            timbre: pk.timbre,
+            lastCol: x,
+            lumSum: pk.lum,
+            points: [{ x: Number(xNorm.toFixed(4)), y: Number(pk.yNorm.toFixed(4)) }]
+          });
+        }
+      }
+    }
+
+    const strokes = tracks
+      .filter((tr) => tr.points.length >= 3)
+      .sort((a, b) => b.points.length - a.points.length)
+      .slice(0, 14)
+      .map((tr, i) => ({
+        tool: 'line',
+        timbre: tr.timbre,
+        amp: Number(Math.max(0.45, Math.min(1.25, (tr.lumSum / tr.points.length) * 1.25)).toFixed(2)),
+        pan: Number((((i % 5) / 4) * 1.1 - 0.55).toFixed(2)),
+        vibrato: 0.12,
+        points: tr.points
+      }));
+
+    if (strokes.length === 0) throw new Error('Nenhuma crista luminosa encontrada');
+    return strokes;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 btnAudio.addEventListener('click', toggleAudio);
@@ -490,6 +605,59 @@ btnEditFlip?.addEventListener('click', () => {
   pushHistorySnapshot();
   for (const p of s.points) p.y = 1 - p.y;
   setStatus('Onda invertida');
+});
+
+// ── Onda 1: Transformações Generativas de Traço ──
+btnEditEcho?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  for (let k = 1; k <= 3; k++) {
+    state.strokes.push({
+      tool: s.tool,
+      timbre: k === 2 ? 'odd' : s.timbre,
+      amp: Number(Math.max(0.28, (s.amp ?? 1) * Math.pow(0.68, k)).toFixed(2)),
+      pan: Math.max(-1, Math.min(1, (s.pan ?? 0) + (k % 2 === 0 ? -0.35 : 0.35))),
+      vibrato: Math.min(1, (s.vibrato ?? 0) + k * 0.06),
+      points: s.points.map((p) => ({
+        x: Math.min(0.99, p.x + k * 0.075),
+        y: Math.max(0.03, Math.min(0.97, p.y - k * 0.022))
+      }))
+    });
+  }
+  setStatus('Eco espectral (+3 camadas)');
+});
+
+btnEditRetro?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s || s.points.length < 2) return;
+  pushHistorySnapshot();
+  const minX = Math.min(...s.points.map((p) => p.x));
+  const maxX = Math.max(...s.points.map((p) => p.x));
+  for (const p of s.points) p.x = minX + (maxX - p.x);
+  s.points.reverse();
+  setStatus('Traço em retrógrado');
+});
+
+btnEditHarm24?.addEventListener('click', () => {
+  const s = state.strokes[state.selectedIndex];
+  if (!s) return;
+  pushHistorySnapshot();
+  // Intervalos 24-TET: terça neutra (+3.5 semitons), quinta justa (+7), sétima neutra (+10.5)
+  const intervalsSemi = [3.5, 7, 10.5];
+  const timbres = ['odd', 'sine', 'noise'];
+  intervalsSemi.forEach((semi, idx) => {
+    const dy = -(semi / (12 * 7));
+    state.strokes.push({
+      tool: s.tool,
+      timbre: timbres[idx],
+      amp: Number(Math.max(0.35, (s.amp ?? 1) * (0.72 - idx * 0.14)).toFixed(2)),
+      pan: idx === 0 ? -0.45 : idx === 1 ? 0.45 : 0,
+      vibrato: Math.min(1, (s.vibrato ?? 0.1) + 0.08),
+      points: s.points.map((p) => ({ x: p.x, y: Math.max(0.02, Math.min(0.98, p.y + dy)) }))
+    });
+  });
+  setStatus('Harmonizado em 24-TET (+3 vozes)');
 });
 
 btnEditDel?.addEventListener('click', () => {
@@ -612,20 +780,30 @@ rngSmooth?.addEventListener('input', () => {
   saveSessionDebounced();
 });
 
+rngInkLife?.addEventListener('input', () => {
+  const pct = Number(rngInkLife.value) || 0;
+  state.inkLife = pct / 100;
+  if (valInkLife) valInkLife.textContent = `${pct}%`;
+  workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
+  saveSessionDebounced();
+});
+
 btnExportPack.addEventListener('click', () => {
   const pack = {
     schema: 'sayrpack/v3',
     app: APP_SLUG,
-    version: '1.0.0',
+    version: '2.0.0',
     durationSec: state.durationSec,
     speed: state.speed,
     playMode: state.playMode,
     guide: state.guide,
+    smoothing: state.smoothing,
+    inkLife: state.inkLife,
     layerGains: { ...state.layerGains },
     strokes: cloneStrokes(state.strokes)
   };
   triggerBlobDownload(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }), 'sayr-optic-score.sayrpack');
-  setStatus('.sayrpack salvo');
+  setStatus('.sayrpack v3 salvo');
 });
 
 inpSayrPack.addEventListener('change', async () => {
@@ -639,7 +817,13 @@ inpSayrPack.addEventListener('change', async () => {
     state.selectedIndex = state.strokes.length > 0 ? 0 : -1;
     syncStrokeInspector();
     if (typeof parsed.durationSec === 'number') { state.durationSec = parsed.durationSec; rngDur.value = String(parsed.durationSec); valDur.textContent = `${parsed.durationSec}s`; }
-    if (typeof parsed.speed === 'number') { state.speed = parsed.speed; rngSpeed.value = String(parsed.speed); valSpeed.textContent = `${parsed.speed.toFixed(2)}x`; }
+    if (typeof parsed.speed === 'number') { state.speed = parsed.speed; rngSpeed.value = String(parsed.speed); valSpeed.textContent = `${parsed.speed.toFixed(2)}×`; }
+    if (typeof parsed.inkLife === 'number') {
+      state.inkLife = parsed.inkLife;
+      if (rngInkLife) rngInkLife.value = String(Math.round(parsed.inkLife * 100));
+      if (valInkLife) valInkLife.textContent = `${Math.round(parsed.inkLife * 100)}%`;
+      workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
+    }
     if (parsed.playMode) { state.playMode = parsed.playMode; selPlayMode.value = parsed.playMode; }
     if (parsed.guide) { state.guide = parsed.guide; selGuide.value = parsed.guide; }
     if (parsed.layerGains) {
@@ -688,7 +872,7 @@ rngDur.addEventListener('input', () => {
 
 rngSpeed.addEventListener('input', () => {
   state.speed = Number(rngSpeed.value);
-  valSpeed.textContent = `${state.speed.toFixed(2)}x`;
+  valSpeed.textContent = `${state.speed.toFixed(2)}×`;
   saveSessionDebounced();
 });
 
@@ -734,6 +918,25 @@ fileSvg.addEventListener('change', async () => {
   }
 });
 
+fileImageScore?.addEventListener('change', async () => {
+  const file = fileImageScore.files?.[0];
+  if (!file) return;
+  try {
+    setStatus('Extraindo espectrograma da imagem…');
+    const strokes = await extractStrokesFromImage(file);
+    pushHistorySnapshot();
+    state.strokes = strokes;
+    state.selectedIndex = 0;
+    syncStrokeInspector();
+    setStatus(`Imagem → ${strokes.length} traços espectrais`);
+  } catch (err) {
+    setStatus('Falha ao extrair imagem');
+    console.warn('[sayr-optic] Imagem→Partitura:', err);
+  } finally {
+    fileImageScore.value = '';
+  }
+});
+
 btnExportPng.addEventListener('click', () => {
   canvasEl.toBlob((blob) => {
     if (!blob) return;
@@ -759,10 +962,93 @@ btnExportWav.addEventListener('click', () => {
   setStatus('WAV exportado');
 });
 
+// ── Onda 2 & 3: Sync CV + Studio Performance Bar (Cenas A–D, Morph, MIDI Learn, WAV Live, Envio → Tape) ──
+syncBridge.onCV((msg) => {
+  if (typeof msg.energy === 'number') {
+    const life = Math.max(0, Math.min(1, 0.15 + msg.energy * 0.85));
+    state.inkLife = life;
+    if (rngInkLife) rngInkLife.value = String(Math.round(life * 100));
+    if (valInkLife) valInkLife.textContent = `${Math.round(life * 100)}%`;
+    workletNode?.port.postMessage({ type: 'setInkLife', value: life });
+  }
+});
+
+mountStudioPerformanceBar({
+  appSlug: APP_SLUG,
+  onStatus: setStatus,
+  captureSnapshot: () => ({
+    durationSec: state.durationSec,
+    speed: state.speed,
+    smoothing: state.smoothing,
+    inkLife: state.inkLife,
+    layerGains: { ...state.layerGains }
+  }),
+  applySnapshot: (snap) => {
+    if (typeof snap.durationSec === 'number') {
+      state.durationSec = Math.max(4, Math.min(30, Math.round(snap.durationSec)));
+      rngDur.value = String(state.durationSec);
+      valDur.textContent = `${state.durationSec}s`;
+    }
+    if (typeof snap.speed === 'number') {
+      state.speed = Math.max(0.25, Math.min(2.0, snap.speed));
+      rngSpeed.value = String(state.speed);
+      valSpeed.textContent = `${state.speed.toFixed(2)}×`;
+    }
+    if (typeof snap.smoothing === 'number') {
+      state.smoothing = Math.max(0, Math.min(0.9, snap.smoothing));
+      if (rngSmooth) rngSmooth.value = String(Math.round(state.smoothing * 100));
+      if (valSmooth) valSmooth.textContent = `${Math.round(state.smoothing * 100)}%`;
+      workletNode?.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
+    }
+    if (typeof snap.inkLife === 'number') {
+      state.inkLife = Math.max(0, Math.min(1, snap.inkLife));
+      if (rngInkLife) rngInkLife.value = String(Math.round(state.inkLife * 100));
+      if (valInkLife) valInkLife.textContent = `${Math.round(state.inkLife * 100)}%`;
+      workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
+    }
+    if (snap.layerGains) {
+      state.layerGains = { ...state.layerGains, ...snap.layerGains };
+      rngGainSine.value = String(Math.round(state.layerGains.sine * 100));
+      valGainSine.textContent = `${rngGainSine.value}%`;
+      rngGainOdd.value = String(Math.round(state.layerGains.odd * 100));
+      valGainOdd.textContent = `${rngGainOdd.value}%`;
+      rngGainNoise.value = String(Math.round(state.layerGains.noise * 100));
+      valGainNoise.textContent = `${rngGainNoise.value}%`;
+      workletNode?.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
+    }
+  },
+  onToggleRecordWav: async () => {
+    await ensureAudio();
+    if (!masterRecorder.recording) {
+      masterRecorder.start();
+      setStatus('Gravando Master WAV ao vivo…');
+      return true;
+    }
+    await masterRecorder.stop(true);
+    setStatus('Master WAV ao vivo salvo');
+    return false;
+  },
+  onToggleCvLink: (enabled) => {
+    syncBridge.setCvEnabled(enabled);
+    setStatus(enabled ? 'Link CV ativo (escutando Kinetix)' : 'Link CV desativado');
+  },
+  sendAudioLabel: '↗ Enviar → Tape',
+  onSendAudio: () => {
+    if (state.strokes.length === 0) { setStatus('Desenhe algo antes de enviar'); return; }
+    const sr = audioCtx ? audioCtx.sampleRate : 48000;
+    const dur = Math.min(12, state.durationSec);
+    const { left, right } = renderOpticScoreOffline(state.strokes, dur, sr, state.layerGains);
+    const mono = new Float32Array(left.length);
+    for (let i = 0; i < left.length; i++) mono[i] = (left[i] + right[i]) * 0.5;
+    syncBridge.sendAudioTransfer('sayr-tape', mono, sr, `Optic (${dur}s)`);
+    setStatus('Partitura renderizada e enviada → Sayr Tape');
+  }
+});
+
 restoreSession();
 setTool('edit');
 updateHistoryButtons();
 requestAnimationFrame(tick);
-console.info(`[${APP_SLUG}] standalone v1.0.0 pronto.`);
+console.info(`[${APP_SLUG}] standalone v2.0.0 pronto.`);
 
 initSayrShell();

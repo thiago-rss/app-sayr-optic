@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sayr-optic-';
-const CACHE_NAME = 'sayr-optic-v19';
+const CACHE_NAME = 'sayr-optic-v20';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -14,7 +14,9 @@ const PRECACHE_URLS = [
   './src/dsp/optic-score-model.js',
   './src/dsp/optic-demo-presets.js',
   './src/dsp/sayr-optic-processor.js',
-  './src/ui/optic-canvas.js'
+  './src/ui/optic-canvas.js',
+  './src/core/sayr-studio-bridge.js',
+  './src/dsp/master-recorder-worklet.js',
 ];
 
 self.addEventListener('install', (event) => {
