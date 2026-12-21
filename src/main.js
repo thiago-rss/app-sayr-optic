@@ -15,11 +15,14 @@ import {
   SayrSyncBridge,
   mountStudioPerformanceBar
 } from './core/sayr-studio-bridge.js';
+import { Binaural3DStage, LiveAudioInput, exportSfzBundle, mountWave4SuiteBridge } from './core/sayr-wave4-engine.js';
 
 const APP_SLUG = 'sayr-optic';
 const SESSION_KEY = 'sayr-optic:session:v1';
 const syncBridge = new SayrSyncBridge(APP_SLUG);
 const masterRecorder = new MasterWavRecorder(APP_SLUG);
+const binauralStage = new Binaural3DStage();
+const liveInput = new LiveAudioInput();
 let sessionSaveTimer = null;
 const MAX_HISTORY = 40;
 
@@ -296,8 +299,8 @@ async function ensureAudio() {
     workletNode = new AudioWorkletNode(audioCtx, 'sayr-optic-processor', {
       numberOfOutputs: 1, outputChannelCount: [2]
     });
-    workletNode.connect(audioCtx.destination);
-    await masterRecorder.attach(audioCtx, workletNode);
+    const stageOut = binauralStage.attach(audioCtx, workletNode, audioCtx.destination);
+    await masterRecorder.attach(audioCtx, stageOut);
     workletNode.port.postMessage({ type: 'setLayerGains', gains: state.layerGains });
     workletNode.port.postMessage({ type: 'setSmoothing', value: state.smoothing });
     workletNode.port.postMessage({ type: 'setInkLife', value: state.inkLife });
@@ -1052,3 +1055,120 @@ requestAnimationFrame(tick);
 console.info(`[${APP_SLUG}] standalone v2.0.0 pronto.`);
 
 initSayrShell();
+
+
+// ── Onda 4: Live In (FFT Espectral → Traços Editáveis), Binaural 3D HRTF, Stems+SFZ e Sync ──
+mountWave4SuiteBridge({
+  appSlug: APP_SLUG,
+  liveInLabel: '🎙 Capturar Espectro',
+  sfzLabel: '📦 Stems+SFZ',
+  onToggleLiveIn: async (btn) => {
+    try {
+      await ensureAudio();
+      await liveInput.start(audioCtx, { fftSize: 2048 });
+      btn.textContent = '● Escutando 1.8s…';
+      setStatus('Captando espectro ao vivo (toque ou cante)…');
+      const slices = 10;
+      const tracks = [[], [], [], [], []];
+      for (let sIdx = 0; sIdx < slices; sIdx++) {
+        await new Promise((r) => setTimeout(r, 180));
+        const peaks = liveInput.getSpectralPeaks(audioCtx.sampleRate, 5);
+        const xNorm = 0.06 + (sIdx / (slices - 1)) * 0.88;
+        peaks.forEach((pk, k) => {
+          const yNorm = Math.max(0.04, Math.min(0.96, 1 - Math.log2(Math.max(55, pk.freq) / 55) / 7));
+          tracks[k].push({ x: Number(xNorm.toFixed(4)), y: Number(yNorm.toFixed(4)), amp: pk.amp });
+        });
+      }
+      liveInput.stop();
+      btn.textContent = '🎙 Capturar Espectro';
+      const timbres = ['sine', 'odd', 'sine', 'odd', 'noise'];
+      const newStrokes = tracks
+        .filter((pts) => pts.length >= 2)
+        .map((pts, idx) => ({
+          tool: 'line',
+          timbre: timbres[idx % timbres.length],
+          amp: Number(Math.max(0.45, Math.min(1.2, pts[0].amp)).toFixed(2)),
+          pan: Number(((idx / 4) * 1.1 - 0.55).toFixed(2)),
+          vibrato: 0.1,
+          points: pts.map(({ x, y }) => ({ x, y }))
+        }));
+      if (newStrokes.length > 0) {
+        pushHistorySnapshot();
+        state.strokes = newStrokes;
+        state.selectedIndex = 0;
+        syncStrokeInspector();
+        setStatus(`Espectro vivo convertido em ${newStrokes.length} traços`);
+      } else {
+        setStatus('Nenhum pico espectral forte detectado');
+      }
+      return false;
+    } catch (err) {
+      liveInput.stop();
+      btn.textContent = '🎙 Capturar Espectro';
+      setStatus(err?.message || 'Permissão de microfone recusada');
+      return false;
+    }
+  },
+  onToggleBinaural: async (enabled) => {
+    await ensureAudio();
+    binauralStage.setEnabled(enabled);
+    setStatus(enabled ? 'Binaural 3D HRTF ativo' : 'Binaural 3D desativado');
+    return enabled;
+  },
+  onExportSfzStems: () => {
+    if (state.strokes.length === 0) { setStatus('Desenhe algo antes de exportar'); return; }
+    const sr = audioCtx ? audioCtx.sampleRate : 48000;
+    const dur = Math.min(12, state.durationSec);
+    const full = renderOpticScoreOffline(state.strokes, dur, sr, state.layerGains);
+    exportSfzBundle({
+      appSlug: APP_SLUG,
+      presetName: selDemoPreset?.value || 'optic-score',
+      channels: [full.left, full.right],
+      sampleRate: sr,
+      rootNote: 60,
+      loopMode: 'loop_continuous',
+      metadata: { durationSec: dur, inkLife: state.inkLife, strokes: state.strokes.length }
+    });
+    // Exporta stems individuais por camada (Âmbar/Senoide, Ciano/Ímpares, Violeta/Banda)
+    const layers = [
+      { name: 'stem-sine', gains: { sine: state.layerGains.sine, odd: 0, noise: 0 } },
+      { name: 'stem-odd', gains: { sine: 0, odd: state.layerGains.odd, noise: 0 } },
+      { name: 'stem-noise', gains: { sine: 0, odd: 0, noise: state.layerGains.noise } }
+    ];
+    layers.forEach((layer, idx) => {
+      setTimeout(() => {
+        const r = renderOpticScoreOffline(state.strokes, dur, sr, layer.gains);
+        const ab = encodeWavArrayBufferFromChannels([r.left, r.right], sr, { bitDepth: 24, normalize: true, removeDcOffset: true });
+        triggerBlobDownload(new Blob([ab], { type: 'audio/wav' }), `sayr-optic-${layer.name}.wav`);
+      }, 360 + idx * 140);
+    });
+    setStatus('Full + 3 Stems WAV + SFZ + .sayrinst exportados');
+  },
+  onClockTick: (msg) => {
+    if (msg.playing === false && state.playing) toggleAudio();
+    else if (msg.playing === true && !state.playing) toggleAudio();
+  },
+  onMacroXY: (msg) => {
+    if (typeof msg.x === 'number') {
+      state.inkLife = Math.max(0, Math.min(1, msg.x));
+      if (rngInkLife) rngInkLife.value = String(Math.round(state.inkLife * 100));
+      if (valInkLife) valInkLife.textContent = `${Math.round(state.inkLife * 100)}%`;
+      workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
+    }
+    if (typeof msg.y === 'number') {
+      state.speed = Number((0.3 + msg.y * 1.65).toFixed(2));
+      if (rngSpeed) rngSpeed.value = String(state.speed);
+      if (valSpeed) valSpeed.textContent = `${state.speed.toFixed(2)}×`;
+    }
+  },
+  onBinauralUpdate: (msg) => {
+    if (typeof msg.enabled === 'boolean') binauralStage.setEnabled(msg.enabled);
+    binauralStage.setSpatial(msg);
+  },
+  onSetlistRecall: (cue) => {
+    if (cue?.presetId) applyDemoPreset(cue.presetId);
+  },
+  onThemeSync: (themeId) => {
+    document.documentElement.dataset.theme = themeId;
+  }
+});
