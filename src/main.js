@@ -51,6 +51,7 @@ const state = {
   playhead: 0,
   customTuningTable: null,
   customTuningName: null,
+  bleActiveNotes: new Map(),
   layerGains: { sine: 1, odd: 1, noise: 1 },
   strokes: [
     {
@@ -422,9 +423,11 @@ function tick(nowMs) {
 
     if (state.playing) {
       const rawPartials = evaluateScoreAtTime(state.strokes, state.playhead, MAX_PARTIALS);
-      const partials = state.customTuningTable
+      const scorePartials = state.customTuningTable
         ? rawPartials.map((p) => ({ ...p, freq: quantizeFreqToScalaTable(p.freq, state.customTuningTable) }))
         : rawPartials;
+      const blePartials = Array.from(state.bleActiveNotes.values());
+      const partials = blePartials.length > 0 ? [...scorePartials.slice(0, Math.max(0, MAX_PARTIALS - blePartials.length)), ...blePartials] : scorePartials;
       workletNode?.port.postMessage({ type: 'setPartials', partials });
       setStatus(`${partials.length}/${MAX_PARTIALS} parciais${state.customTuningName ? ` · ${state.customTuningName}` : ''}`);
     }
@@ -1186,24 +1189,35 @@ mountWave4SuiteBridge({
   },
   onBleMidi: async (events) => {
     await ensureAudio();
+    let notesChanged = false;
     for (const ev of events) {
       if (ev.kind === 'noteon') {
         const freq = state.customTuningTable
           ? state.customTuningTable[Math.max(0, Math.min(127, ev.note))]
           : 440 * Math.pow(2, (ev.note - 69) / 12);
-        workletNode?.port.postMessage({
-          type: 'setPartials',
-          partials: [{ freq, amp: Math.max(0.15, (ev.velocity || 0.7) * 0.35), timbre: state.timbre || 'sine', pan: 0, vibrato: 0.12 }]
+        state.bleActiveNotes.set(ev.note, {
+          freq,
+          amp: Math.max(0.15, (ev.velocity || 0.7) * 0.35),
+          timbre: state.timbre || 'sine',
+          pan: ((ev.note % 12) / 11) * 1.2 - 0.6,
+          vibrato: 0.12
         });
-        setStatus(`BLE MIDI ${Math.round(freq)} Hz`);
-      } else if (ev.kind === 'noteoff' && !state.playing) {
-        workletNode?.port.postMessage({ type: 'silence' });
+        notesChanged = true;
+        setStatus(`BLE MIDI ${Math.round(freq)} Hz (${state.bleActiveNotes.size} nota(s))`);
+      } else if (ev.kind === 'noteoff') {
+        state.bleActiveNotes.delete(ev.note);
+        notesChanged = true;
       } else if (ev.kind === 'cc' && (ev.cc === 1 || ev.cc === 74)) {
         state.inkLife = Math.max(0, Math.min(1, ev.value || 0));
         if (rngInkLife) rngInkLife.value = String(Math.round(state.inkLife * 100));
         if (valInkLife) valInkLife.textContent = `${Math.round(state.inkLife * 100)}%`;
         workletNode?.port.postMessage({ type: 'setInkLife', value: state.inkLife });
       }
+    }
+    if (notesChanged && !state.playing) {
+      const blePartials = Array.from(state.bleActiveNotes.values());
+      if (blePartials.length > 0) workletNode?.port.postMessage({ type: 'setPartials', partials: blePartials });
+      else workletNode?.port.postMessage({ type: 'silence' });
     }
   }
 });
