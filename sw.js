@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sayr-optic-';
-const CACHE_NAME = 'sayr-optic-v23';
+const CACHE_NAME = 'sayr-optic-v24';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -1,6 +1,6 @@
 {
   "name": "app-sayr-optic",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "private": true,
   "type": "module",
   "description": "Sayr Optic — Partitura gráfica e sintetizador óptico aditivo standalone (128 parciais) em AudioWorklet",

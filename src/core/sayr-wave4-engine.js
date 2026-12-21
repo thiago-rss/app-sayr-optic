@@ -382,5 +382,14 @@ export function mountWave4SuiteBridge({
     });
   }
 
+  if (typeof window !== 'undefined' && ch) {
+    window.addEventListener('keydown', (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+        ev.preventDefault();
+        ch.postMessage({ source: appSlug, type: 'open-palette' });
+      }
+    });
+  }
+
   return { btnLive, btn3d, btnSfz, channel: ch };
 }
