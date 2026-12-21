@@ -373,6 +373,11 @@ export function mountWave4SuiteBridge({
       } else if (msg.type === 'setlist-recall') {
         if (!msg.targets || msg.targets[appSlug]) onSetlistRecall?.(msg.targets ? msg.targets[appSlug] : msg);
       } else if (msg.type === 'theme-sync' && msg.theme) {
+        if (msg.observatoryMode && typeof document !== 'undefined' && document.documentElement) {
+          document.documentElement.dataset.dreamObservatory = '1';
+          if (msg.accentHex) document.documentElement.style.setProperty('--sayr-dream-accent', msg.accentHex);
+          if (msg.sayrThread) document.documentElement.style.setProperty('--sayr-thread', msg.sayrThread);
+        }
         onThemeSync?.(msg.theme);
       } else if (msg.type === 'tuning-sync' && Array.isArray(msg.tableHz)) {
         onTuningSync?.(msg);
