@@ -405,7 +405,7 @@ function buildMoreMenu() {
   z2.appendChild(btnGuide);
 
   const z3 = el('div', { className: 'menu-zone menu-badge-zone' });
-  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR DREAM SUITE · OBSERVATORY v3.5'));
+  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR DREAM SUITE · OBSERVATORY v3.6'));
 
   pop.append(z1, z2, z3);
   document.body.appendChild(pop);
@@ -533,6 +533,25 @@ export function initSayrShell() {
   const btnHelp = document.getElementById('btn-help-modal');
   const btnFocus = document.getElementById('btn-stage-focus');
   const btnZenExit = document.getElementById('btn-zen-exit');
+
+  // Compartimentação da barra de performance (sayr-studio-bar) em 1 clique
+  const utilityCluster = document.querySelector('.utility-cluster');
+  if (utilityCluster && !document.getElementById('btn-studio-bar-toggle')) {
+    const btnStudio = el('button', {
+      type: 'button',
+      id: 'btn-studio-bar-toggle',
+      className: 'btn-sigil btn-studio-toggle',
+      title: 'Mostrar/ocultar barra de performance (Rec WAV, Cenas A–D, Morph, MIDI, 3D)',
+      'aria-pressed': 'false'
+    }, '✦ Estúdio');
+    btnStudio.addEventListener('click', () => {
+      const open = document.body.classList.toggle('studio-bar-open');
+      btnStudio.classList.toggle('is-active', open);
+      btnStudio.setAttribute('aria-pressed', String(open));
+      window.dispatchEvent(new Event('resize'));
+    });
+    utilityCluster.insertBefore(btnStudio, utilityCluster.firstChild);
+  }
 
   if (btnApp) {
     btnApp.addEventListener('click', (e) => {

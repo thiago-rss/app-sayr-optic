@@ -152,19 +152,29 @@
         </div>
 
         <div class="row-wrap">
-          <button id="btn-flip-y" type="button" title="Inverter Altura">↕ Y</button>
-          <button id="btn-reverse-x" type="button" title="Reverter Tempo">⇄ X</button>
-          <button id="btn-shift-down" type="button" title="Descer Oitava">−Oct</button>
-          <button id="btn-shift-up" type="button" title="Subir Oitava">+Oct</button>
-          <button id="btn-canon" type="button">Cânone</button>
-          <button id="btn-mirror-x" type="button">Espelho</button>
-          <button id="btn-gen-chord" type="button">✦ Acorde</button>
+          <button type="button" class="btn-sigil" data-drawer-toggle="drawer-optic-transform">✦ Transformar</button>
           <button id="btn-clear" type="button" class="btn-danger">Limpar</button>
           <button type="button" class="btn-sigil" data-drawer-toggle="drawer-optic-io">✦ Exportar</button>
         </div>
       </section>
     </main>
   </div>
+
+  <aside id="drawer-optic-transform" class="dream-drawer" hidden>
+    <div class="pop-head">
+      <span class="pop-title">✦ Transformações Espectrais</span>
+      <button type="button" class="icon-btn-sm" data-drawer-close aria-label="Fechar">×</button>
+    </div>
+    <div class="row-wrap">
+      <button id="btn-flip-y" type="button" title="Inverter Altura">↕ Inverter Altura (Y)</button>
+      <button id="btn-reverse-x" type="button" title="Reverter Tempo">⇄ Reverter Tempo (X)</button>
+      <button id="btn-shift-down" type="button" title="Descer Oitava">−1 Oitava</button>
+      <button id="btn-shift-up" type="button" title="Subir Oitava">+1 Oitava</button>
+      <button id="btn-canon" type="button">Cânone</button>
+      <button id="btn-mirror-x" type="button">Espelho</button>
+      <button id="btn-gen-chord" type="button">✦ Gerar Acorde</button>
+    </div>
+  </aside>
 
   <aside id="drawer-optic-io" class="dream-drawer" hidden>
     <div class="pop-head">
