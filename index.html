@@ -28,7 +28,7 @@
       <div class="utility-cluster">
         <button id="btn-stage-focus" type="button" class="icon-btn" title="Modo Foco (F)" aria-label="Modo Foco"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
         <button id="btn-help-modal" type="button" class="icon-btn" title="Guia Rápido (?)" aria-label="Guia Rápido"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor"/></svg></button>
-        <button id="btn-appearance" type="button" class="icon-btn" title="Galeria Visual · 16 Temas (T)" aria-label="Galeria Visual"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg></button>
+        <button id="btn-appearance" type="button" class="icon-btn" title="Observatório Dream · 6 Temas (T)" aria-label="Galeria Visual"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15.5" r="1.2" fill="currentColor"/></svg></button>
         <button id="btn-more-menu" type="button" class="icon-btn" title="Menu Unificado" aria-label="Menu Unificado"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/></svg></button>
       </div>
     </header>
@@ -65,37 +65,43 @@
 
       <!-- LEFT FLOATING TOOL PALETTE -->
       <aside class="dream-pod optic-left-palette">
-        <div class="pod-title"><span>Instrumentos</span></div>
-        <div id="tool-pills" class="chip-group" role="group" aria-label="Ferramentas de edição e desenho">
-          <button type="button" data-tool="edit" class="is-active" title="Selecionar onda (V)">Editar</button>
-          <button type="button" data-tool="line" title="Desenho livre (B)">Livre</button>
-          <button type="button" data-tool="bezier" title="Curva Bézier (C)">Curva</button>
-          <button type="button" data-tool="harmonic" title="Harmônico (H)">Harm.</button>
-          <button type="button" data-tool="spray" title="Nuvem (S)">Nuvem</button>
-          <button type="button" data-tool="dot" title="Ponto (D)">Ponto</button>
-          <button type="button" data-tool="erase" title="Borracha (X)">Apagar</button>
-        </div>
+        <section class="optic-section pod-primary">
+          <div class="pod-title"><span>Instrumentos</span></div>
+          <div id="tool-pills" class="chip-group" role="group" aria-label="Ferramentas de edição e desenho">
+            <button type="button" data-tool="edit" class="is-active" title="Selecionar onda (V)">Editar</button>
+            <button type="button" data-tool="line" title="Desenho livre (B)">Livre</button>
+            <button type="button" data-tool="bezier" title="Curva Bézier (C)">Curva</button>
+            <button type="button" data-tool="harmonic" title="Harmônico (H)">Harm.</button>
+            <button type="button" data-tool="spray" title="Nuvem (S)">Nuvem</button>
+            <button type="button" data-tool="dot" title="Ponto (D)">Ponto</button>
+            <button type="button" data-tool="erase" title="Borracha (X)">Apagar</button>
+          </div>
+        </section>
 
-        <div class="pod-title"><span>Luz &amp; Grade</span></div>
-        <select id="sel-timbre" aria-label="Paleta de timbre">
-          <option value="sine">Âmbar · Senoide</option>
-          <option value="odd">Ciano · Ímpares</option>
-          <option value="noise">Violeta · Banda</option>
-        </select>
-        <select id="sel-guide" aria-label="Guias visuais de frequência">
-          <option value="harmonics">Guias: Harmônicos</option>
-          <option value="microtonal">Guias: 24-TET</option>
-          <option value="free">Guias: Livre</option>
-        </select>
-        <label class="chk-pill"><input id="chk-snap" type="checkbox" /> Snap à Grade</label>
+        <section class="optic-section pod-secondary pod-collapsible">
+          <div class="pod-title"><span>Luz &amp; Grade</span></div>
+          <select id="sel-timbre" aria-label="Paleta de timbre">
+            <option value="sine">Âmbar · Senoide</option>
+            <option value="odd">Ciano · Ímpares</option>
+            <option value="noise">Violeta · Banda</option>
+          </select>
+          <select id="sel-guide" aria-label="Guias visuais de frequência">
+            <option value="harmonics">Guias: Harmônicos</option>
+            <option value="microtonal">Guias: 24-TET</option>
+            <option value="free">Guias: Livre</option>
+          </select>
+          <label class="chk-pill"><input id="chk-snap" type="checkbox" /> Snap à Grade</label>
+        </section>
 
-        <div class="pod-title"><span>Mixer Prismático</span></div>
-        <div class="knob-grid-2">
-          <label class="dream-knob is-mini" data-label="Amp Pincel"><strong id="val-brush-amp">100%</strong><input id="rng-brush-amp" type="range" min="30" max="150" step="5" value="100" /><span class="knob-label">Pincel</span></label>
-          <label class="dream-knob is-mini" data-label="Senoide"><strong id="val-gain-sine">100%</strong><input id="rng-gain-sine" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Âmbar</span></label>
-          <label class="dream-knob is-mini" data-label="Ímpares"><strong id="val-gain-odd">100%</strong><input id="rng-gain-odd" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Ciano</span></label>
-          <label class="dream-knob is-mini" data-label="Banda"><strong id="val-gain-noise">100%</strong><input id="rng-gain-noise" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Violeta</span></label>
-        </div>
+        <section class="optic-section pod-secondary pod-collapsible" data-collapsed="true">
+          <div class="pod-title"><span>Mixer Prismático</span></div>
+          <div class="knob-grid-2">
+            <label class="dream-knob is-mini" data-label="Amp Pincel"><strong id="val-brush-amp">100%</strong><input id="rng-brush-amp" type="range" min="30" max="150" step="5" value="100" /><span class="knob-label">Pincel</span></label>
+            <label class="dream-knob is-mini" data-label="Senoide"><strong id="val-gain-sine">100%</strong><input id="rng-gain-sine" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Âmbar</span></label>
+            <label class="dream-knob is-mini" data-label="Ímpares"><strong id="val-gain-odd">100%</strong><input id="rng-gain-odd" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Ciano</span></label>
+            <label class="dream-knob is-mini" data-label="Banda"><strong id="val-gain-noise">100%</strong><input id="rng-gain-noise" type="range" min="0" max="150" step="5" value="100" /><span class="knob-label">Violeta</span></label>
+          </div>
+        </section>
       </aside>
 
       <!-- UNOBSTRUCTED SPECTRAL DRAFTING STAGE -->

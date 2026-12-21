@@ -1,28 +1,19 @@
-// Sayr Studio — Dream-Matter Spatial Shell (v1.2.0)
-// 16 WCAG AA/AAA Themes · 4 Architectures · SayrArcKnob SVG Dials · Drawers · Zero innerHTML
+// Sayr Dream Suite — Observatory Spatial Shell (v3.5.0)
+// 6 Exclusive Observatory Themes · 4 Architectures · 3-Tier Control Hierarchy · SVG Arc Knobs · Zero innerHTML
 
 const SVG_NS = 'http' + '://www.w3.org/2000/svg';
-const KEY_THEME = 'sayr_theme_palette_v1';
+const KEY_THEME = 'sayr_theme_palette_v2';
+const KEY_SUITE_THEME = 'sayr-dream-suite:theme';
 const KEY_SHAPE = 'sayr_arch_shape_v1';
 const KEY_CB = 'sayr_colorblind_v1';
 
 const THEMES = [
-  { id: 'damascus_oud', label: 'Damascus Oud', mode: 'dark', motif: 'arabesque', material: 'walnut', swatches: ['#0d0907', '#1a120d', '#d9a441', '#f3e5d0'] },
-  { id: 'cairo_night', label: 'Cairo Night', mode: 'dark', motif: 'geometric', material: 'ebony', swatches: ['#090c14', '#131929', '#4cc9f0', '#e6edf7'] },
-  { id: 'istanbul_ebony', label: 'Istanbul Ebony', mode: 'dark', motif: 'tulip', material: 'ebony', swatches: ['#0c0a0d', '#19141c', '#e07a5f', '#f4ede4'] },
-  { id: 'baghdad_cedar', label: 'Baghdad Cedar', mode: 'dark', motif: 'calligraphic', material: 'cedar', swatches: ['#100b08', '#1f1510', '#c9965b', '#f2e6d8'] },
-  { id: 'isfahan_lapis', label: 'Isfahan Lapis', mode: 'dark', motif: 'geometric', material: 'lapis', swatches: ['#07101f', '#101f38', '#38bdf8', '#e8f1fb'] },
-  { id: 'aleppo_obsidian', label: 'Aleppo Obsidian', mode: 'dark', motif: 'arabesque', material: 'obsidian', swatches: ['#08080a', '#141418', '#a78bfa', '#ececf2'] },
-  { id: 'chiaroscuro', label: 'Chiaroscuro', mode: 'dark', motif: 'calligraphic', material: 'obsidian', swatches: ['#0a0a0a', '#181818', '#f59e0b', '#f5f5f5'] },
-  { id: 'samarqand_teal', label: 'Samarqand Teal', mode: 'dark', motif: 'geometric', material: 'turquoise', swatches: ['#061314', '#0e2426', '#2dd4bf', '#e2f5f3'] },
-  { id: 'fez_ivory', label: 'Fez Ivory', mode: 'light', motif: 'arabesque', material: 'parchment', swatches: ['#f8f4ec', '#efe7d8', '#9a5b13', '#1f1710'] },
-  { id: 'tezhip_parchment', label: 'Tezhip Parchment', mode: 'light', motif: 'tulip', material: 'parchment', swatches: ['#f6efe2', '#eadcc4', '#8f3a1e', '#231810'] },
-  { id: 'kufic_linen', label: 'Kufic Linen', mode: 'light', motif: 'calligraphic', material: 'linen', swatches: ['#f4f2ed', '#e7e3da', '#3b5998', '#1a1c20'] },
-  { id: 'andalus_sand', label: 'Andalus Sand', mode: 'light', motif: 'geometric', material: 'sandstone', swatches: ['#f5eee4', '#e8dccb', '#a44a22', '#211812'] },
-  { id: 'cordoba_stone', label: 'Cordoba Stone', mode: 'light', motif: 'geometric', material: 'stone', swatches: ['#eff0ee', '#dfe2de', '#6d4c2f', '#1c1d1b'] },
-  { id: 'nile_papyrus', label: 'Nile Papyrus', mode: 'light', motif: 'calligraphic', material: 'parchment', swatches: ['#f3eedc', '#e6dec4', '#1d6f63', '#1d1c15'] },
-  { id: 'levant_marble', label: 'Levant Marble', mode: 'light', motif: 'arabesque', material: 'marble', swatches: ['#f7f7f9', '#e9eaf0', '#5b46b3', '#181822'] },
-  { id: 'bosphorus_day', label: 'Bosphorus Day', mode: 'light', motif: 'tulip', material: 'marble', swatches: ['#eef4f7', '#dce8ee', '#0e6b8a', '#102029'] }
+  { id: 'abyssal_dichroic', label: 'Abyssal Dichroic', mode: 'dark', motif: 'dichroic', material: 'obsidian', swatches: ['#05060c', '#101426', '#36f5e1', '#b47cff'] },
+  { id: 'obsidian_mercury', label: 'Obsidian Mercury', mode: 'dark', motif: 'geometric', material: 'mercury', swatches: ['#06070a', '#14171f', '#d4e4f7', '#48f0e0'] },
+  { id: 'astral_velvet', label: 'Astral Velvet', mode: 'dark', motif: 'dichroic', material: 'velvet', swatches: ['#090514', '#180f2b', '#d978ff', '#ff5ea8'] },
+  { id: 'volcanic_prism', label: 'Volcanic Prism', mode: 'dark', motif: 'geometric', material: 'basalt', swatches: ['#0b0709', '#1d1115', '#ff9248', '#2be4c8'] },
+  { id: 'solar_caustic', label: 'Solar Caustic', mode: 'light', motif: 'dichroic', material: 'alabaster', swatches: ['#edf2f7', '#dce4f0', '#464ec8', '#d6336c'] },
+  { id: 'opal_mist', label: 'Opal Mist', mode: 'light', motif: 'geometric', material: 'opal', swatches: ['#f1f5f4', '#dde8e6', '#0b7a78', '#7c4dff'] }
 ];
 
 const SHAPES = [
@@ -41,25 +32,25 @@ const APP_GUIDE = {
       ['2. Esculpa na Coroa', 'Gire os 8 dials orbitais à esquerda (fita ativa) e à direita (saturação, desgaste, drift e cascata).'],
       ['3. Congele & Capture', 'Use Reverse, Freeze ou Overdub nos satélites superiores e faça Bounce WAV no canto inferior direito.']
     ],
-    shortcuts: [['Espaço', 'Tocar / Pausar'], ['1–4', 'Selecionar Órbita'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['1–4', 'Selecionar Órbita'], ['F', 'Modo Foco'], ['T', 'Temas Observatório'], ['?', 'Abrir Guia']]
   },
   'sayr-body': {
     title: 'Sayr Body — Relicário Acústico 3D',
-    tagline: 'Modelagem modal e convolução de corpos impossíveis — madeira, vidro, latão, pedra e cerâmica.',
+    tagline: 'Modelagem modal e convolução de corpos não-euclidianos — cedro astral, cristal, oricalco, obsidiana e âmbar.',
     steps: [
-      ['1. Excite o Relicário', 'Dispare Pluck, Dirac, Ruído ou uma amostra seca no trilho esquerdo para ouvir o corpo ressoar.'],
+      ['1. Excite o Relicário', 'Dispare Pulso, Singularidade ou Éter no trilho esquerdo para ouvir o corpo ressoar.'],
       ['2. Molde a Matéria', 'Combine geometria, material e arraste no palco 3D (ou gire os mini-dials X/Y/Z) para esculpir o espaço.'],
-      ['3. Ajuste a Câmara', 'Equilibre Dry/Wet e RT60 nos arcos macro à direita e exporte o Impulse Response (IR) 24/32-bit.']
+      ['3. Ajuste a Câmara', 'Equilibre Imersão e Horizonte RT60 à direita e abra Alquimia Espectral quando quiser camadas avançadas.']
     ],
-    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Temas Observatório'], ['?', 'Abrir Guia']]
   },
   'sayr-optic': {
     title: 'Sayr Optic — Prancheta Prismática',
     tagline: 'Síntese óptica direta: cada traço luminoso no espectro vira matéria sonora em tempo real.',
     steps: [
       ['1. Desenhe Luz Sonora', 'Escolha Pincel Livre, Curva, Harmônico ou Nuvem à esquerda e desenhe diretamente na prancheta.'],
-      ['2. Edite Cada Onda', 'Selecione a ferramenta Editar (V) e clique em qualquer traço para abrir o inspetor flutuante no canto superior direito.'],
-      ['3. Transforme o Espectro', 'Use Espelho, Cânone, Transposição e o Mixer Prismático (Senoide / Ímpares / Banda) na doca inferior.']
+      ['2. Edite Cada Onda', 'Selecione a ferramenta Editar (V) e clique em qualquer traço para abrir o inspetor flutuante.'],
+      ['3. Transforme o Espectro', 'Use Espelho, Cânone, Transposição e o Mixer Prismático na doca inferior.']
     ],
     shortcuts: [['Espaço', 'Tocar / Pausar'], ['V / B / C / H / S / D / X', 'Ferramentas'], ['Cmd/Ctrl+Z', 'Desfazer'], ['F', 'Modo Foco'], ['?', 'Abrir Guia']]
   },
@@ -68,10 +59,10 @@ const APP_GUIDE = {
     tagline: 'Pêndulos, órbitas e partículas que disparam síntese física e expressão MIDI/MPE.',
     steps: [
       ['1. Aplique Gravidade', 'Gire o dial de Gravidade no canto superior esquerdo ou dispare Impulso para pôr o planetário em órbita.'],
-      ['2. Desenhe Zonas & Escala', 'Escolha a escala (incluindo 24-TET) no topo e ative Editar Zonas para esculpir campos de disparo.'],
+      ['2. Recolha o Que Não Precisa', 'Cada painel de canto pode ser recolhido com 1 clique para liberar 90% da câmara gravitacional.'],
       ['3. Roteie a Matriz MPE', 'Abra a gaveta lateral Matriz MPE à direita para mapear velocidade, altura e energia para síntese ou DAW.']
     ],
-    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Galeria de 16 Temas'], ['?', 'Abrir Guia']]
+    shortcuts: [['Espaço', 'Tocar / Pausar'], ['F', 'Modo Foco'], ['T', 'Temas Observatório'], ['?', 'Abrir Guia']]
   }
 };
 
@@ -99,7 +90,7 @@ function setStored(key, val) {
   try { localStorage.setItem(key, val); } catch { /* noop */ }
 }
 
-function applyTheme(themeId) {
+export function applyDreamTheme(themeId) {
   const t = THEMES.find((x) => x.id === themeId) || THEMES[0];
   const root = document.documentElement;
   root.dataset.theme = t.id;
@@ -136,20 +127,51 @@ function renderRosette(shapeId) {
   const svg = svgEl('svg', { viewBox: '0 0 28 28', width: '24', height: '24', 'aria-hidden': 'true' });
   if (shapeId === 'faceted') {
     svg.appendChild(svgEl('polygon', { points: '14,2 25,8 25,20 14,26 3,20 3,8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.6' }));
-    svg.appendChild(svgEl('polygon', { points: '14,6 21,14 14,22 7,14', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', opacity: '0.75' }));
+    svg.appendChild(svgEl('polygon', { points: '14,6 21,14 14,22 7,14', fill: 'none', stroke: 'var(--sayr-thread, #dfb86c)', 'stroke-width': '1.2', opacity: '0.85' }));
   } else if (shapeId === 'monolith') {
     svg.appendChild(svgEl('rect', { x: '3', y: '3', width: '22', height: '22', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8' }));
-    svg.appendChild(svgEl('rect', { x: '8', y: '8', width: '12', height: '12', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2', opacity: '0.75' }));
-  } else if (shapeId === 'editorial') {
-    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '11', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.2' }));
-    svg.appendChild(svgEl('line', { x1: '3', y1: '14', x2: '25', y2: '14', stroke: 'currentColor', 'stroke-width': '1', opacity: '0.6' }));
-    svg.appendChild(svgEl('line', { x1: '14', y1: '3', x2: '14', y2: '25', stroke: 'currentColor', 'stroke-width': '1', opacity: '0.6' }));
+    svg.appendChild(svgEl('rect', { x: '8', y: '8', width: '12', height: '12', fill: 'none', stroke: 'var(--sayr-thread, #dfb86c)', 'stroke-width': '1.2', opacity: '0.85' }));
   } else {
-    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '11', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' }));
-    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '6.5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.1', 'stroke-dasharray': '3 2.5', opacity: '0.8' }));
+    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '11', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-dasharray': '5 3' }));
+    svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '6.5', fill: 'none', stroke: 'var(--sayr-thread, #dfb86c)', 'stroke-width': '1.2', opacity: '0.9' }));
   }
-  svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '2.3', fill: 'currentColor' }));
+  svg.appendChild(svgEl('circle', { cx: '14', cy: '14', r: '2.3', fill: 'var(--sayr-thread, #dfb86c)' }));
   host.appendChild(svg);
+}
+
+// ============================================================================
+// HIERARQUIA DE CONTROLES (3 Níveis + Pods Recolhíveis)
+// ============================================================================
+function initControlHierarchy() {
+  const pods = [...document.querySelectorAll('.pod-collapsible, .corner-pod')];
+  for (const pod of pods) {
+    if (pod.dataset.collapseBound === '1') continue;
+    pod.dataset.collapseBound = '1';
+    const title = pod.querySelector('.pod-title');
+    if (!title) continue;
+
+    const btn = el('button', {
+      type: 'button',
+      className: 'pod-collapse-btn',
+      title: 'Recolher / Expandir seção',
+      'aria-label': 'Recolher ou expandir seção'
+    }, '▾');
+
+    const startCollapsed = pod.dataset.collapsed === 'true';
+    function setCollapsed(flag) {
+      pod.classList.toggle('is-collapsed', flag);
+      btn.textContent = flag ? '▸' : '▾';
+      btn.setAttribute('aria-expanded', String(!flag));
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setCollapsed(!pod.classList.contains('is-collapsed'));
+    });
+
+    title.appendChild(btn);
+    setCollapsed(startCollapsed);
+  }
 }
 
 // ============================================================================
@@ -164,7 +186,7 @@ function initArcKnobs() {
     if (!input || wrap.dataset.knobBound === '1') continue;
     wrap.dataset.knobBound = '1';
 
-    const size = wrap.classList.contains('is-hero') ? 76 : wrap.classList.contains('is-micro') ? 38 : wrap.classList.contains('is-mini') ? 44 : 56;
+    const size = wrap.classList.contains('is-hero') ? 74 : wrap.classList.contains('is-micro') ? 38 : wrap.classList.contains('is-mini') ? 44 : 54;
     const cx = size / 2;
     const cy = size / 2;
     const r = (size / 2) - (wrap.classList.contains('is-micro') ? 4.5 : 5.5);
@@ -176,14 +198,12 @@ function initArcKnobs() {
     const dial = el('div', { className: 'knob-dial', role: 'slider', tabindex: '0', 'aria-label': wrap.dataset.label || input.id });
     const svg = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: 'knob-svg', 'aria-hidden': 'true' });
 
-    // Outer subtle celestial tick ring
     svg.appendChild(svgEl('circle', {
       cx, cy, r: r + 3.2,
-      fill: 'none', stroke: 'currentColor', 'stroke-width': '0.7',
-      'stroke-dasharray': '1.5 4.2', opacity: '0.28'
+      fill: 'none', stroke: 'var(--sayr-thread, #dfb86c)', 'stroke-width': '0.7',
+      'stroke-dasharray': '1.5 4.2', opacity: '0.32'
     }));
 
-    // Track arc
     const track = svgEl('circle', {
       cx, cy, r,
       fill: 'none', stroke: 'currentColor', 'stroke-width': wrap.classList.contains('is-hero') ? '4' : wrap.classList.contains('is-micro') ? '2.6' : '3.1',
@@ -194,7 +214,6 @@ function initArcKnobs() {
     });
     svg.appendChild(track);
 
-    // Active luminous arc
     const fillArc = svgEl('circle', {
       cx, cy, r,
       fill: 'none', stroke: 'var(--accent)', 'stroke-width': wrap.classList.contains('is-hero') ? '4.2' : wrap.classList.contains('is-micro') ? '2.8' : '3.3',
@@ -205,13 +224,11 @@ function initArcKnobs() {
     });
     svg.appendChild(fillArc);
 
-    // Orbiting luminous orb indicator
     const orb = svgEl('circle', { cx, cy: cy - r, r: wrap.classList.contains('is-hero') ? '3.4' : wrap.classList.contains('is-micro') ? '2.2' : '2.6', class: 'knob-orb' });
     svg.appendChild(orb);
 
     dial.appendChild(svg);
 
-    // Move existing <strong id="val-..."> inside the center of the dial if present
     const valNode = wrap.querySelector('strong');
     if (valNode) {
       valNode.classList.add('knob-val');
@@ -305,7 +322,6 @@ function initArcKnobs() {
     updaters.push(updateVisual);
   }
 
-  // Keep SVG arcs synced when demo presets update input.value programmatically
   let lastSync = 0;
   function syncLoop(ts) {
     if (ts - lastSync > 160) {
@@ -323,10 +339,10 @@ function initArcKnobs() {
 function buildAppearancePopover() {
   let pop = document.getElementById('appearance-popover');
   if (pop) return pop;
-  pop = el('div', { id: 'appearance-popover', className: 'floating-popover appearance-popover', hidden: 'true', role: 'dialog', 'aria-label': 'Galeria Visual — 16 Temas' });
+  pop = el('div', { id: 'appearance-popover', className: 'floating-popover appearance-popover', hidden: 'true', role: 'dialog', 'aria-label': 'Observatório Dream — 6 Temas' });
 
   const head = el('div', { className: 'pop-head' });
-  head.appendChild(el('span', { className: 'pop-title' }, 'Estética Sayr Studio · 16 Temas'));
+  head.appendChild(el('span', { className: 'pop-title' }, 'Observatório Dream · 6 Temas'));
   const closeBtn = el('button', { type: 'button', className: 'icon-btn-sm', 'aria-label': 'Fechar' }, '×');
   closeBtn.addEventListener('click', () => { pop.hidden = true; });
   head.appendChild(closeBtn);
@@ -343,7 +359,7 @@ function buildAppearancePopover() {
   const grid = el('div', { className: 'theme-grid-2col' });
   for (const mode of ['dark', 'light']) {
     const col = el('div', { className: 'theme-col' });
-    col.appendChild(el('div', { className: 'theme-col-title' }, mode === 'dark' ? 'Noturnos (8)' : 'Diurnos (8)'));
+    col.appendChild(el('div', { className: 'theme-col-title' }, mode === 'dark' ? 'Noturnos (4)' : 'Diurnos (2)'));
     for (const t of THEMES.filter((x) => x.mode === mode)) {
       const card = el('button', { type: 'button', className: 'theme-card', dataset: { themeId: t.id } });
       const sw = el('span', { className: 'theme-swatches' });
@@ -354,7 +370,7 @@ function buildAppearancePopover() {
       }
       card.appendChild(sw);
       card.appendChild(el('span', { className: 'theme-name' }, t.label));
-      card.addEventListener('click', () => applyTheme(t.id));
+      card.addEventListener('click', () => applyDreamTheme(t.id));
       col.appendChild(card);
     }
     grid.appendChild(col);
@@ -374,7 +390,7 @@ function buildMoreMenu() {
   const btnMode = el('button', { type: 'button', className: 'menu-item' }, 'Alternar Claro / Escuro');
   btnMode.addEventListener('click', () => {
     const cur = document.documentElement.dataset.mode || 'dark';
-    applyTheme(cur === 'dark' ? 'fez_ivory' : 'damascus_oud');
+    applyDreamTheme(cur === 'dark' ? 'solar_caustic' : 'abyssal_dichroic');
   });
   const btnCb = el('button', { type: 'button', id: 'menu-toggle-cb', className: 'menu-item', 'aria-pressed': 'false' }, 'Alto Contraste / Daltônico');
   btnCb.addEventListener('click', () => applyColorblind(document.documentElement.dataset.colorblind !== '1'));
@@ -386,10 +402,10 @@ function buildMoreMenu() {
   z2.appendChild(el('div', { className: 'menu-zone-title' }, 'Guia & Sessão'));
   const btnGuide = el('button', { type: 'button', className: 'menu-item' }, 'Guia Rápido & Atalhos (?)');
   btnGuide.addEventListener('click', () => { pop.hidden = true; openHelpModal(); });
-  z2.append(btnGuide);
+  z2.appendChild(btnGuide);
 
   const z3 = el('div', { className: 'menu-zone menu-badge-zone' });
-  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR AUDIO LABS · DREAM EDITION v1.2.1'));
+  z3.appendChild(el('span', { className: 'menu-eco-badge' }, 'SAYR DREAM SUITE · OBSERVATORY v3.5'));
 
   pop.append(z1, z2, z3);
   document.body.appendChild(pop);
@@ -489,10 +505,24 @@ function initDrawers() {
 }
 
 export function initSayrShell() {
-  const slug = document.body.dataset.appSlug || 'sayr-tape';
-  applyTheme(getStored(KEY_THEME, 'damascus_oud'));
+  // Detecta se está rodando embutido na Sayr Dream Suite para eliminar redundância de cabeçalho
+  try {
+    if (window.self !== window.top) document.body.classList.add('in-dream-suite');
+  } catch { /* cross-origin safe */ }
+
+  const initialTheme = getStored(KEY_SUITE_THEME, '') || getStored(KEY_THEME, 'abyssal_dichroic');
+  applyDreamTheme(initialTheme);
   applyShape(getStored(KEY_SHAPE, 'fluid'));
   applyColorblind(getStored(KEY_CB, '0') === '1');
+
+  // Escuta direta de postMessage da Suite (garante sync instantâneo mesmo antes do BroadcastChannel)
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.location.origin) return;
+    const msg = ev.data;
+    if (msg && msg.type === 'theme-sync' && msg.theme) {
+      applyDreamTheme(msg.theme);
+    }
+  });
 
   const appPop = buildAppearancePopover();
   const morePop = buildMoreMenu();
@@ -527,7 +557,6 @@ export function initSayrShell() {
     if (!e.target.closest('#more-menu-popover, #btn-more-menu')) morePop.hidden = true;
   });
 
-  // 1-Click Dream Recipes wired directly to #sel-demo-preset
   const selDemo = document.getElementById('sel-demo-preset');
   const recipeBtns = [...document.querySelectorAll('[data-quick-demo]')];
   for (const btn of recipeBtns) {
@@ -539,7 +568,6 @@ export function initSayrShell() {
     });
   }
 
-  // Global keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) return;
     if (e.key === 'Escape') {
@@ -562,6 +590,7 @@ export function initSayrShell() {
     }
   });
 
+  initControlHierarchy();
   initArcKnobs();
 }
 
